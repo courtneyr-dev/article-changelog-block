@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Note: build/ is intentionally tracked in git so git-based installs and
+# WordPress Playground previews include compiled editor and frontend bundles.
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Testing & artifacts
+coverage/
+.phpunit.result.cache
+.phpunit.cache
+test-results/
+playwright-report/
+playwright/.cache/
+*.zip
+/dist
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Temporary files
+tmp/
+temp/
