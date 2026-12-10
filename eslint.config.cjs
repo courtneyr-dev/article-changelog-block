@@ -1,0 +1,26 @@
+const defaultConfig = require( '@wordpress/scripts/config/eslint.config.cjs' );
+
+module.exports = [
+	...defaultConfig,
+	{
+		settings: {
+			'import/core-modules': [
+				'@wordpress/block-editor',
+				'@wordpress/blocks',
+				'@wordpress/components',
+				'@wordpress/data',
+				'@wordpress/element',
+				'@wordpress/i18n',
+			],
+		},
+	},
+	{
+		files: [ 'bin/**/*.mjs' ],
+		languageOptions: {
+			globals: {
+				process: 'readonly',
+				console: 'readonly',
+			},
+		},
+	},
+];

@@ -1,0 +1,25 @@
+{
+  "name": "article-changelog-block",
+  "version": "0.1.0",
+  "description": "Standalone WordPress Block Directory plugin for dated article changelogs, corrections, and clarifications with accessible static HTML.",
+  "author": "Courtney Robertson",
+  "license": "GPL-2.0-or-later",
+  "main": "build/index.js",
+  "scripts": {
+    "build": "wp-scripts build",
+    "start": "wp-scripts start",
+    "format": "wp-scripts format src",
+    "lint:js": "wp-scripts lint-js src bin",
+    "lint:css": "wp-scripts lint-style \"src/**/*.css\"",
+    "test:unit": "node --test \"tests/js/*.test.js\"",
+    "check:block-dir": "node bin/check-block-directory.mjs",
+    "test:e2e": "playwright test",
+    "plugin-zip": "node bin/build-zip.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
+    "@wordpress/scripts": "37.3.0",
+    "@wp-playground/cli": "3.1.68"
+  }
+}

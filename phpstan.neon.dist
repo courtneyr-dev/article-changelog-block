@@ -1,0 +1,25 @@
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+	level: 6
+	paths:
+		- includes/
+		- article-changelog-block.php
+	excludePaths:
+		- vendor/
+		- node_modules/ (?)
+		- build/ (?)
+		- tests/ (?)
+	bootstrapFiles:
+		- vendor/autoload.php
+	scanFiles:
+		- article-changelog-block.php
+	parallel:
+		maximumNumberOfProcesses: 1
+		processTimeout: 600.0
+	treatPhpDocTypesAsCertain: false
+	ignoreErrors:
+		-
+			message: '#Constant ACL_[A-Z_]+ not found\.#'
+			reportUnmatched: false

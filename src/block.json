@@ -1,0 +1,78 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "article-changelog-block/ledger",
+	"version": "0.1.0",
+	"title": "Article Changelog",
+	"category": "text",
+	"icon": "list-view",
+	"description": "Display a dated changelog of article corrections, updates, clarifications, and additions with accessible static HTML.",
+	"keywords": [
+		"changelog",
+		"corrections",
+		"errata",
+		"updates",
+		"revisions"
+	],
+	"textdomain": "article-changelog-block",
+	"attributes": {
+		"instanceId": {
+			"type": "string",
+			"default": ""
+		},
+		"heading": {
+			"type": "string",
+			"default": "Article changelog"
+		},
+		"headingLevel": {
+			"type": "number",
+			"enum": [ 2, 3, 4 ],
+			"default": 2
+		},
+		"displayOrder": {
+			"type": "string",
+			"enum": [ "newest", "oldest" ],
+			"default": "newest"
+		},
+		"collapseAfter": {
+			"type": "number",
+			"default": 0
+		},
+		"emitSchema": {
+			"type": "boolean",
+			"default": false
+		},
+		"entries": {
+			"type": "array",
+			"default": []
+		}
+	},
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"align": [ "wide" ],
+		"color": {
+			"background": true,
+			"text": true,
+			"link": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"width": true,
+			"style": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css",
+	"viewScript": "file:./view.js"
+}
