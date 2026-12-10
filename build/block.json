@@ -20,6 +20,10 @@
       "type": "string",
       "default": ""
     },
+    "hasInitialized": {
+      "type": "boolean",
+      "default": false
+    },
     "heading": {
       "type": "string",
       "default": "Article changelog"

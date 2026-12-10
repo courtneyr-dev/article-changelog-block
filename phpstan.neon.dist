@@ -21,5 +21,5 @@ parameters:
 	treatPhpDocTypesAsCertain: false
 	ignoreErrors:
 		-
-			message: '#Constant ACL_[A-Z_]+ not found\.#'
+			message: '#Constant ACLB_[A-Z_]+ not found\.#'
 			reportUnmatched: false

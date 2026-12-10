@@ -1,3 +1,4 @@
+import { speak } from '@wordpress/a11y';
 import {
 	BlockControls,
 	InspectorControls,
@@ -15,13 +16,18 @@ import {
 	ToolbarGroup,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import { useEffect, useId, useRef } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
 import {
-	ENTRY_KINDS,
+	useEffect,
+	useId,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
+import { __, sprintf } from '@wordpress/i18n';
+import { formatLocalizedCalendarDate, getLocalizedKindLabels } from './i18n';
+import {
 	VALID_HEADING_LEVELS,
 	createInstanceId,
-	formatCalendarDate,
 	getLocalTodayIsoDate,
 	normalizeCollapseAfter,
 	normalizeDisplayOrder,
@@ -124,7 +130,7 @@ function createBlankEntry() {
 	return {
 		id: createInstanceId(),
 		isoDate,
-		displayDate: formatCalendarDate( isoDate ),
+		displayDate: formatLocalizedCalendarDate( isoDate ),
 		kind: 'update',
 		summary: '',
 		sectionLabel: '',
@@ -144,6 +150,7 @@ function createBlankEntry() {
 export default function Edit( { attributes, setAttributes, clientId } ) {
 	const {
 		instanceId = '',
+		hasInitialized = false,
 		heading = 'Article changelog',
 		headingLevel = 2,
 		displayOrder = 'newest',
@@ -157,7 +164,15 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 	const safeCollapseAfter = normalizeCollapseAfter( collapseAfter );
 	const headingTag = `h${ safeHeadingLevel }`;
 	const fieldIdPrefix = useId();
-	const hasSeededRef = useRef( false );
+	const kindLabels = getLocalizedKindLabels();
+
+	const [ anchorDrafts, setAnchorDrafts ] = useState( {} );
+	const dateRefs = useRef( {} );
+	const moveUpRefs = useRef( {} );
+	const moveDownRefs = useRef( {} );
+	const removeRefs = useRef( {} );
+	const addButtonRef = useRef( null );
+	const pendingFocusRef = useRef( null );
 
 	const blockProps = useBlockProps( {
 		className: 'acl-editor',
@@ -182,10 +197,21 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		[ clientId, instanceId ]
 	);
 
-	// Guarantee a unique instanceId on mount and deduplicate duplicated blocks.
+	// Guarantee a unique instanceId and seed exactly once for newly inserted blocks.
 	useEffect( () => {
 		const normalized = normalizeInstanceId( instanceId );
-		if ( ! normalized || hasPrecedingDuplicate ) {
+		const needsNewId = ! normalized || hasPrecedingDuplicate;
+		const needsSeed =
+			! hasInitialized &&
+			! normalized &&
+			( ! Array.isArray( entries ) || entries.length === 0 );
+
+		if ( ! needsNewId && hasInitialized ) {
+			return;
+		}
+
+		const patch = {};
+		if ( needsNewId ) {
 			const taken = new Set(
 				allOtherIdsKey ? allOtherIdsKey.split( ',' ) : []
 			);
@@ -193,24 +219,66 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 			while ( nextId === normalized || taken.has( nextId ) ) {
 				nextId = createInstanceId();
 			}
-			setAttributes( { instanceId: nextId } );
+			patch.instanceId = nextId;
 		}
-	}, [ instanceId, hasPrecedingDuplicate, allOtherIdsKey, setAttributes ] );
+		if ( ! hasInitialized ) {
+			patch.hasInitialized = true;
+		}
+		if ( needsSeed ) {
+			patch.entries = [ createBlankEntry() ];
+		}
 
-	// Seed one starter entry on first mount when entries start empty.
+		if ( Object.keys( patch ).length > 0 ) {
+			setAttributes( patch );
+		}
+	}, [
+		instanceId,
+		hasInitialized,
+		hasPrecedingDuplicate,
+		allOtherIdsKey,
+		entries,
+		setAttributes,
+	] );
+
+	const safeEntries = useMemo(
+		() => ( Array.isArray( entries ) ? entries : [] ),
+		[ entries ]
+	);
+
+	// Restore keyboard focus cleanly after list mutations.
 	useEffect( () => {
-		if ( hasSeededRef.current ) {
+		const pending = pendingFocusRef.current;
+		if ( ! pending ) {
 			return;
 		}
-		hasSeededRef.current = true;
-		if ( ! Array.isArray( entries ) || entries.length === 0 ) {
-			setAttributes( {
-				entries: [ createBlankEntry() ],
-			} );
-		}
-	}, [ entries, setAttributes ] );
+		pendingFocusRef.current = null;
 
-	const safeEntries = Array.isArray( entries ) ? entries : [];
+		let target = null;
+		if ( pending.type === 'add' ) {
+			target = addButtonRef.current;
+		} else if ( pending.type === 'date' ) {
+			target = dateRefs.current[ pending.key ];
+		} else if ( pending.type === 'moveUp' ) {
+			target = moveUpRefs.current[ pending.key ];
+		} else if ( pending.type === 'moveDown' ) {
+			target = moveDownRefs.current[ pending.key ];
+		} else if ( pending.type === 'remove' ) {
+			target = removeRefs.current[ pending.key ];
+		}
+
+		if (
+			target &&
+			typeof target.focus === 'function' &&
+			! target.disabled
+		) {
+			target.focus();
+		} else if (
+			addButtonRef.current &&
+			typeof addButtonRef.current.focus === 'function'
+		) {
+			addButtonRef.current.focus();
+		}
+	}, [ safeEntries ] );
 
 	const updateEntry = ( index, patch ) => {
 		const nextEntries = safeEntries.map( ( item, itemIndex ) =>
@@ -230,19 +298,104 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		const nextEntries = [ ...safeEntries ];
 		const [ moved ] = nextEntries.splice( fromIndex, 1 );
 		nextEntries.splice( toIndex, 0, moved );
+
+		const movedKey = moved.id || `entry-${ toIndex }`;
+		const movingUp = toIndex < fromIndex;
+		let focusType = movingUp ? 'moveUp' : 'moveDown';
+		if ( movingUp && toIndex === 0 ) {
+			focusType = 'moveDown';
+		} else if ( ! movingUp && toIndex === nextEntries.length - 1 ) {
+			focusType = 'moveUp';
+		}
+
+		pendingFocusRef.current = { type: focusType, key: movedKey };
 		setAttributes( { entries: nextEntries } );
+		speak(
+			sprintf(
+				/* translators: 1: new 1-based position, 2: total number of entries. */
+				__(
+					'Moved changelog entry to position %1$d of %2$d.',
+					'article-changelog-block'
+				),
+				toIndex + 1,
+				nextEntries.length
+			),
+			'polite'
+		);
 	};
 
 	const removeEntry = ( index ) => {
+		const removed = safeEntries[ index ];
+		const removedKey = removed?.id || `entry-${ index }`;
 		const nextEntries = safeEntries.filter(
 			( _item, itemIndex ) => itemIndex !== index
 		);
-		setAttributes( { entries: nextEntries } );
+
+		if ( nextEntries.length > 0 ) {
+			const targetIndex = Math.min( index, nextEntries.length - 1 );
+			const targetEntry = nextEntries[ targetIndex ];
+			pendingFocusRef.current = {
+				type: 'remove',
+				key: targetEntry.id || `entry-${ targetIndex }`,
+			};
+		} else {
+			pendingFocusRef.current = { type: 'add' };
+		}
+
+		setAnchorDrafts( ( prev ) => {
+			if ( ! Object.prototype.hasOwnProperty.call( prev, removedKey ) ) {
+				return prev;
+			}
+			const next = { ...prev };
+			delete next[ removedKey ];
+			return next;
+		} );
+
+		setAttributes( { entries: nextEntries, hasInitialized: true } );
+		speak(
+			__( 'Removed changelog entry.', 'article-changelog-block' ),
+			'polite'
+		);
 	};
 
 	const addEntry = () => {
+		const entry = createBlankEntry();
+		pendingFocusRef.current = { type: 'date', key: entry.id };
 		setAttributes( {
-			entries: [ ...safeEntries, createBlankEntry() ],
+			entries: [ ...safeEntries, entry ],
+			hasInitialized: true,
+		} );
+		speak(
+			sprintf(
+				/* translators: %d: total number of entries after adding. */
+				__( 'Added changelog entry %d.', 'article-changelog-block' ),
+				safeEntries.length + 1
+			),
+			'polite'
+		);
+	};
+
+	const handleAnchorChange = ( index, rowKey, rawValue ) => {
+		setAnchorDrafts( ( prev ) => ( { ...prev, [ rowKey ]: rawValue } ) );
+		const trimmed = rawValue.trim();
+		if ( trimmed === '' || /^#?[A-Za-z0-9_-]*$/.test( trimmed ) ) {
+			updateEntry( index, {
+				sectionAnchor: sanitizeAnchorId( rawValue ),
+			} );
+		}
+	};
+
+	const handleAnchorBlur = ( index, rowKey, rawValue ) => {
+		updateEntry( index, {
+			sectionAnchor: sanitizeAnchorId( rawValue ),
+		} );
+		setAnchorDrafts( ( prev ) => {
+			if ( ! Object.prototype.hasOwnProperty.call( prev, rowKey ) ) {
+				return prev;
+			}
+			const next = { ...prev };
+			delete next[ rowKey ];
+			return next;
 		} );
 	};
 
@@ -323,7 +476,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						min={ 0 }
 						max={ 10 }
 						help={ __(
-							'Number of entries shown before older entries collapse into a disclosure toggle. Set to 0 to show all entries.',
+							'Number of entries shown before remaining entries collapse into a disclosure toggle. Set to 0 to show all entries.',
 							'article-changelog-block'
 						) }
 						onChange={ ( nextCount ) =>
@@ -362,6 +515,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					tagName={ headingTag }
 					className="acl-heading acl-editor-heading"
 					allowedFormats={ [] }
+					disableLineBreaks
 					value={ heading }
 					placeholder={ __(
 						'Optional changelog heading',
@@ -392,11 +546,18 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 							const safeKind =
 								typeof entry.kind === 'string' &&
 								Object.prototype.hasOwnProperty.call(
-									ENTRY_KINDS,
+									kindLabels,
 									entry.kind
 								)
 									? entry.kind
 									: 'update';
+							const anchorValue =
+								Object.prototype.hasOwnProperty.call(
+									anchorDrafts,
+									rowKey
+								)
+									? anchorDrafts[ rowKey ]
+									: entry.sectionAnchor || '';
 
 							return (
 								<li key={ rowKey } className="acl-editor-row">
@@ -412,6 +573,10 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 												) }
 											</label>
 											<input
+												ref={ ( node ) => {
+													dateRefs.current[ rowKey ] =
+														node;
+												} }
 												id={ `${ rowFieldId }-date` }
 												type="date"
 												className="acl-editor-input acl-editor-input--date"
@@ -436,7 +601,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 															? rawDate
 															: '',
 														displayDate: parts
-															? formatCalendarDate(
+															? formatLocalizedCalendarDate(
 																	rawDate
 																)
 															: '',
@@ -475,7 +640,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 												}
 											>
 												{ Object.entries(
-													ENTRY_KINDS
+													kindLabels
 												).map( ( [ value, label ] ) => (
 													<option
 														key={ value }
@@ -497,15 +662,17 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 													'article-changelog-block'
 												) }
 											</label>
-											<input
+											<RichText
 												id={ `${ rowFieldId }-section-label` }
-												type="text"
-												className="acl-editor-input acl-editor-input--section-label"
+												tagName="span"
+												className="acl-editor-input acl-editor-input--section-label acl-editor-richtext-input"
+												allowedFormats={ [] }
+												disableLineBreaks
 												value={
 													entry.sectionLabel || ''
 												}
 												placeholder={ __(
-													'Optional section',
+													'Human-readable section name',
 													'article-changelog-block'
 												) }
 												aria-label={ sprintf(
@@ -516,10 +683,9 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 													),
 													entryNumber
 												) }
-												onChange={ ( event ) =>
+												onChange={ ( nextLabel ) =>
 													updateEntry( index, {
-														sectionLabel:
-															event.target.value,
+														sectionLabel: nextLabel,
 													} )
 												}
 											/>
@@ -539,9 +705,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 												id={ `${ rowFieldId }-section-anchor` }
 												type="text"
 												className="acl-editor-input acl-editor-input--section-anchor"
-												value={
-													entry.sectionAnchor || ''
-												}
+												value={ anchorValue }
 												placeholder={ __(
 													'section-id',
 													'article-changelog-block'
@@ -555,27 +719,36 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 													entryNumber
 												) }
 												onChange={ ( event ) =>
-													updateEntry( index, {
-														sectionAnchor:
-															sanitizeAnchorId(
-																event.target
-																	.value
-															),
-													} )
+													handleAnchorChange(
+														index,
+														rowKey,
+														event.target.value
+													)
+												}
+												onBlur={ ( event ) =>
+													handleAnchorBlur(
+														index,
+														rowKey,
+														event.target.value
+													)
 												}
 											/>
 										</div>
 									</div>
 
 									<div className="acl-editor-summary-wrap">
-										<span className="acl-editor-label">
+										<label
+											htmlFor={ `${ rowFieldId }-summary` }
+											className="acl-editor-label"
+										>
 											{ __(
 												'Summary',
 												'article-changelog-block'
 											) }
-										</span>
+										</label>
 										<RichText
-											tagName="p"
+											id={ `${ rowFieldId }-summary` }
+											tagName="div"
 											className="acl-summary acl-editor-summary"
 											allowedFormats={ [
 												'core/link',
@@ -606,6 +779,10 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 
 									<div className="acl-editor-actions">
 										<Button
+											ref={ ( node ) => {
+												moveUpRefs.current[ rowKey ] =
+													node;
+											} }
 											variant="secondary"
 											size="compact"
 											disabled={ index === 0 }
@@ -627,6 +804,10 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 											) }
 										</Button>
 										<Button
+											ref={ ( node ) => {
+												moveDownRefs.current[ rowKey ] =
+													node;
+											} }
 											variant="secondary"
 											size="compact"
 											disabled={
@@ -650,6 +831,10 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 											) }
 										</Button>
 										<Button
+											ref={ ( node ) => {
+												removeRefs.current[ rowKey ] =
+													node;
+											} }
 											variant="tertiary"
 											size="compact"
 											isDestructive
@@ -678,7 +863,11 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 				) }
 
 				<div className="acl-editor-footer">
-					<Button variant="secondary" onClick={ addEntry }>
+					<Button
+						ref={ addButtonRef }
+						variant="secondary"
+						onClick={ addEntry }
+					>
 						{ __( 'Add entry', 'article-changelog-block' ) }
 					</Button>
 				</div>

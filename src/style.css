@@ -5,11 +5,11 @@
  */
 
 :where(.wp-block-article-changelog-block-ledger) {
-	--acl-border-color: color-mix(in srgb, currentcolor 24%, transparent);
-	--acl-accent-color: color-mix(in srgb, currentcolor 50%, transparent);
+	--acl-border-color: color-mix(in srgb, currentcolor 28%, transparent);
+	--acl-accent-color: color-mix(in srgb, currentcolor 54%, transparent);
 	--acl-surface-subtle: color-mix(in srgb, currentcolor 4%, transparent);
 	--acl-badge-bg: color-mix(in srgb, currentcolor 12%, transparent);
-	--acl-badge-border: color-mix(in srgb, currentcolor 36%, transparent);
+	--acl-badge-border: color-mix(in srgb, currentcolor 40%, transparent);
 
 	box-sizing: border-box;
 	max-width: 100%;
@@ -30,6 +30,7 @@
 }
 
 .wp-block-article-changelog-block-ledger ol.acl-list {
+	max-width: 100%;
 	margin-block: 0;
 	padding-inline-start: 1.5rem;
 	padding-inline-end: 0;
@@ -44,7 +45,7 @@
 	margin-block-end: 0.875rem;
 	padding-block-end: 0.75rem;
 	border-block-end: 1px solid currentcolor;
-	border-block-end-color: color-mix(in srgb, currentcolor 16%, transparent);
+	border-block-end-color: color-mix(in srgb, currentcolor 18%, transparent);
 }
 
 .wp-block-article-changelog-block-ledger .acl-entry:last-child {
@@ -61,6 +62,10 @@
 	margin-block-end: 0.375rem;
 	font-size: max(0.875rem, 12px);
 	line-height: 1.4;
+}
+
+.wp-block-article-changelog-block-ledger .acl-meta-sep {
+	display: none;
 }
 
 .wp-block-article-changelog-block-ledger .acl-date {
@@ -90,6 +95,10 @@
 }
 
 .wp-block-article-changelog-block-ledger .acl-section-link {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: max(1.5rem, 24px);
+	min-inline-size: max(1.5rem, 24px);
 	color: inherit;
 	text-decoration: underline;
 	text-underline-offset: 2px;
@@ -98,26 +107,40 @@
 .wp-block-article-changelog-block-ledger .acl-summary {
 	margin-block: 0;
 	max-width: 100%;
+	font-size: max(1em, 12px);
 	overflow-wrap: anywhere;
+}
+
+.wp-block-article-changelog-block-ledger .acl-summary code {
+	font-size: max(0.9em, 12px);
 }
 
 .wp-block-article-changelog-block-ledger details.acl-more {
 	margin-block-start: 0.875rem;
+	margin-block-end: 0;
 	padding: 0;
 	border: 0;
+	border-radius: 0;
 	background: transparent;
 	color: inherit;
 }
 
 .wp-block-article-changelog-block-ledger summary.acl-more-summary {
+	display: flex;
+	align-items: center;
 	box-sizing: border-box;
-	min-height: 2.75rem;
+	min-height: max(2.75rem, 44px);
 	padding-block: 0.625rem;
 	padding-inline: 0.25rem;
+	color: inherit;
 	font-size: max(0.9375rem, 12px);
 	font-weight: 600;
 	line-height: 1.4;
 	cursor: pointer;
+}
+
+.wp-block-article-changelog-block-ledger summary.acl-more-summary:hover {
+	color: inherit;
 }
 
 .wp-block-article-changelog-block-ledger details.acl-more[open] > summary.acl-more-summary {
@@ -128,21 +151,28 @@
 .wp-block-article-changelog-block-ledger summary.acl-more-summary:focus-visible {
 	outline: 2px solid currentcolor;
 	outline-offset: 2px;
+	box-shadow: none;
 }
 
 @media (forced-colors: active) {
 
-	:where(.wp-block-article-changelog-block-ledger),
+	.wp-block-article-changelog-block-ledger,
 	.wp-block-article-changelog-block-ledger .acl-entry,
 	.wp-block-article-changelog-block-ledger .acl-kind {
 		border-color: CanvasText;
+		border-inline-start-color: CanvasText;
 		background-color: transparent;
+	}
+
+	.wp-block-article-changelog-block-ledger a {
+		color: LinkText;
 	}
 
 	.wp-block-article-changelog-block-ledger a:focus-visible,
 	.wp-block-article-changelog-block-ledger summary.acl-more-summary:focus-visible {
 		outline: 2px solid Highlight;
 		outline-offset: 2px;
+		box-shadow: none;
 	}
 }
 
@@ -159,14 +189,19 @@
 
 	.wp-block-article-changelog-block-ledger {
 		background-color: transparent;
+		color: #000;
+		border-color: #000;
+		border-inline-start-color: #000;
 		break-inside: auto;
 	}
 
-	.wp-block-article-changelog-block-ledger .acl-heading {
-		break-after: avoid;
+	.wp-block-article-changelog-block-ledger .acl-entry {
+		border-block-end-color: #000;
+		break-inside: avoid;
 	}
 
-	.wp-block-article-changelog-block-ledger .acl-entry {
-		break-inside: avoid;
+	.wp-block-article-changelog-block-ledger .acl-heading,
+	.wp-block-article-changelog-block-ledger summary.acl-more-summary {
+		break-after: avoid;
 	}
 }

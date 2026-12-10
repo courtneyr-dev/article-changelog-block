@@ -1,8 +1,10 @@
 import { RichText, useBlockProps } from '@wordpress/block-editor';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { formatLocalizedCalendarDate, getLocalizedKindLabel } from './i18n';
 import {
-	ENTRY_KINDS,
+	formatAnchorFallback,
 	getRenderableEntries,
+	normalizeDisplayOrder,
 	normalizeHeadingLevel,
 	normalizeInstanceId,
 	partitionEntries,
@@ -18,7 +20,18 @@ import {
  * @return {Object} Serialized list item.
  */
 function renderEntry( entry, index ) {
-	const kindLabel = ENTRY_KINDS[ entry.kind ] || ENTRY_KINDS.update;
+	const kindLabel = getLocalizedKindLabel( entry.kind );
+	const dateText =
+		formatLocalizedCalendarDate( entry.isoDate ) || entry.displayDate;
+	const hasSectionLabel = stripHtmlTags( entry.sectionLabel ) !== '';
+	const fallbackSectionText = entry.sectionAnchor
+		? sprintf(
+				/* translators: %s: human-readable section identifier words. */
+				__( 'Section: %s', 'article-changelog-block' ),
+				formatAnchorFallback( entry.sectionAnchor )
+			)
+		: '';
+	const hasSectionMeta = Boolean( entry.sectionAnchor || hasSectionLabel );
 
 	return (
 		<li
@@ -30,26 +43,45 @@ function renderEntry( entry, index ) {
 					className="dt-updated acl-date"
 					dateTime={ entry.isoDate }
 				>
-					{ entry.displayDate }
-				</time>
+					{ dateText }
+				</time>{ ' ' }
+				<span className="acl-meta-sep" aria-hidden="true">
+					{ '· ' }
+				</span>
 				<span className="acl-kind">{ kindLabel }</span>
+				{ hasSectionMeta && (
+					<>
+						{ ' ' }
+						<span className="acl-meta-sep" aria-hidden="true">
+							{ '· ' }
+						</span>
+					</>
+				) }
 				{ entry.sectionAnchor ? (
 					<a
 						className="acl-section-link"
 						href={ `#${ entry.sectionAnchor }` }
 					>
-						{ entry.sectionLabel || `#${ entry.sectionAnchor }` }
+						{ hasSectionLabel ? (
+							<RichText.Content
+								value={ entry.sectionLabel.trim() }
+							/>
+						) : (
+							fallbackSectionText
+						) }
 					</a>
 				) : (
-					entry.sectionLabel && (
-						<span className="acl-section-label">
-							{ entry.sectionLabel }
-						</span>
+					hasSectionLabel && (
+						<RichText.Content
+							tagName="span"
+							className="acl-section-label"
+							value={ entry.sectionLabel.trim() }
+						/>
 					)
 				) }
 			</div>
 			<RichText.Content
-				tagName="p"
+				tagName="div"
 				className="p-summary acl-summary"
 				value={ entry.summary }
 			/>
@@ -81,7 +113,8 @@ export default function save( { attributes } ) {
 
 	const blockProps = useBlockProps.save();
 
-	const sortedEntries = sortEntries( renderableEntries, displayOrder );
+	const safeDisplayOrder = normalizeDisplayOrder( displayOrder );
+	const sortedEntries = sortEntries( renderableEntries, safeDisplayOrder );
 	const { visibleEntries, collapsedEntries } = partitionEntries(
 		sortedEntries,
 		collapseAfter
@@ -97,19 +130,32 @@ export default function save( { attributes } ) {
 		: 'acl-heading';
 
 	const collapsedCount = collapsedEntries.length;
-	const summaryLabel =
-		collapsedCount === 1
-			? __( 'Show 1 older entry', 'article-changelog-block' )
-			: sprintf(
-					/* translators: %d: number of hidden changelog entries. */
-					_n(
-						'Show %d older entry',
-						'Show %d older entries',
-						collapsedCount,
-						'article-changelog-block'
-					),
-					collapsedCount
-				);
+	let summaryLabel = '';
+	if ( collapsedCount > 0 ) {
+		if ( safeDisplayOrder === 'oldest' ) {
+			summaryLabel = sprintf(
+				/* translators: %d: number of hidden newer changelog entries. */
+				_n(
+					'Show %d newer entry',
+					'Show %d newer entries',
+					collapsedCount,
+					'article-changelog-block'
+				),
+				collapsedCount
+			);
+		} else {
+			summaryLabel = sprintf(
+				/* translators: %d: number of hidden older changelog entries. */
+				_n(
+					'Show %d older entry',
+					'Show %d older entries',
+					collapsedCount,
+					'article-changelog-block'
+				),
+				collapsedCount
+			);
+		}
+	}
 
 	const body = (
 		<>

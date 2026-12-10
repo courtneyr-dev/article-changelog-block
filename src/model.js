@@ -169,16 +169,22 @@ export function parseIsoDateParts( isoDate ) {
  * Deterministically formats an ISO `YYYY-MM-DD` date as `Month D, YYYY`
  * using integer calendar parts so local timezones never shift the day.
  *
- * @param {unknown} isoDate Candidate ISO date string.
+ * @param {unknown}       isoDate    Candidate ISO date string.
+ * @param {Array<string>} monthNames Optional localized month names (12 entries).
  * @return {string} Formatted calendar date or empty string when invalid.
  */
-export function formatCalendarDate( isoDate ) {
+export function formatCalendarDate( isoDate, monthNames = MONTH_NAMES ) {
 	const parts = parseIsoDateParts( isoDate );
 	if ( ! parts ) {
 		return '';
 	}
 
-	return `${ MONTH_NAMES[ parts.month - 1 ] } ${ parts.day }, ${ parts.year }`;
+	const months =
+		Array.isArray( monthNames ) && monthNames.length === 12
+			? monthNames
+			: MONTH_NAMES;
+
+	return `${ months[ parts.month - 1 ] } ${ parts.day }, ${ parts.year }`;
 }
 
 /**
@@ -259,6 +265,21 @@ export function stripHtmlTags( raw ) {
  */
 export function hasVisibleSummary( raw ) {
 	return stripHtmlTags( raw ).length > 0;
+}
+
+/**
+ * Formats a fallback human-readable label for a section anchor when no explicit label is set.
+ *
+ * @param {string} anchorId Sanitized section anchor ID without `#`.
+ * @return {string} Human-readable section fallback phrase.
+ */
+export function formatAnchorFallback( anchorId ) {
+	const clean = sanitizeAnchorId( anchorId );
+	if ( ! clean ) {
+		return '';
+	}
+
+	return clean.replace( /[-_]+/g, ' ' ).trim();
 }
 
 /**

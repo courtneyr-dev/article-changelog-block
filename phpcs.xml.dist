@@ -73,8 +73,8 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">
-				<element value="acl_"/>
-				<element value="ACL_"/>
+				<element value="aclb_"/>
+				<element value="ACLB_"/>
 				<element value="article_changelog_block"/>
 				<element value="ArticleChangelogBlock"/>
 			</property>

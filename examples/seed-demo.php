@@ -11,13 +11,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if ( ! function_exists( 'acl_seed_demo_posts' ) ) {
+if ( ! function_exists( 'aclb_seed_demo_posts' ) ) {
 	/**
 	 * Creates or updates demo posts covering standard, collapsed, RTL, and Schema.org modes.
 	 *
 	 * @return array<string, int> Map of post slug to created or updated post ID.
 	 */
-	function acl_seed_demo_posts(): array {
+	function aclb_seed_demo_posts(): array {
+		$encode_attrs = static function ( array $attrs ): string {
+			if ( function_exists( 'serialize_block_attributes' ) ) {
+				return serialize_block_attributes( $attrs );
+			}
+
+			return (string) wp_json_encode( $attrs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+		};
+
 		$demo_entries = [
 			[
 				'id'            => 'acl-demo-entry-1',
@@ -145,73 +153,77 @@ if ( ! function_exists( 'acl_seed_demo_posts' ) ) {
 					. '<!-- wp:paragraph --><p>This sample article tracks post-publication updates, corrections, and clarifications with direct same-page section anchors.</p><!-- /wp:paragraph -->'
 					. '<!-- wp:heading {"level":2} --><h2 class="wp-block-heading" id="data-sources">Data sources</h2><!-- /wp:heading -->'
 					. '<!-- wp:paragraph --><p>All revisions below remain readable static HTML even if the plugin is deactivated.</p><!-- /wp:paragraph -->'
-					. '<!-- wp:article-changelog-block/ledger ' . wp_json_encode(
+					. '<!-- wp:article-changelog-block/ledger ' . $encode_attrs(
 						[
-							'instanceId' => 'acl-demo-1',
-							'entries'    => $demo_entries,
+							'instanceId'     => 'acl-demo-1',
+							'hasInitialized' => true,
+							'entries'        => $demo_entries,
 						]
 					) . ' -->'
 					. '<section class="wp-block-article-changelog-block-ledger" aria-labelledby="acl-heading-acl-demo-1"><h2 id="acl-heading-acl-demo-1" class="acl-heading">Article changelog</h2>'
 					. '<ol class="acl-list">'
-					. '<li class="acl-entry acl-entry--correction"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-14">March 14, 2026</time><span class="acl-kind">Correction</span><a class="acl-section-link" href="#data-sources">Data sources</a></div><p class="p-summary acl-summary">Corrected the sample size from 140 to 142 participants after reviewing the <a href="#data-sources">archived CSV export</a>.</p></li>'
-					. '<li class="acl-entry acl-entry--clarification"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-08">March 8, 2026</time><span class="acl-kind">Clarification</span><a class="acl-section-link" href="#methodology">Methodology</a></div><p class="p-summary acl-summary">Clarified how median latency is weighted across regional test runs.</p></li>'
-					. '<li class="acl-entry acl-entry--addition"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-01">March 1, 2026</time><span class="acl-kind">Addition</span></div><p class="p-summary acl-summary">Added replication scripts and baseline timing tables.</p></li>'
+					. '<li class="acl-entry acl-entry--correction"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-14">March 14, 2026</time> <span class="acl-meta-sep" aria-hidden="true">· </span><span class="acl-kind">Correction</span> <span class="acl-meta-sep" aria-hidden="true">· </span><a class="acl-section-link" href="#data-sources">Data sources</a></div><div class="p-summary acl-summary">Corrected the sample size from 140 to 142 participants after reviewing the <a href="#data-sources">archived CSV export</a>.</div></li>'
+					. '<li class="acl-entry acl-entry--clarification"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-08">March 8, 2026</time> <span class="acl-meta-sep" aria-hidden="true">· </span><span class="acl-kind">Clarification</span> <span class="acl-meta-sep" aria-hidden="true">· </span><a class="acl-section-link" href="#methodology">Methodology</a></div><div class="p-summary acl-summary">Clarified how median latency is weighted across regional test runs.</div></li>'
+					. '<li class="acl-entry acl-entry--addition"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-01">March 1, 2026</time> <span class="acl-meta-sep" aria-hidden="true">· </span><span class="acl-kind">Addition</span></div><div class="p-summary acl-summary">Added replication scripts and baseline timing tables.</div></li>'
 					. '</ol></section><!-- /wp:article-changelog-block/ledger -->',
 			],
 			'changelog-collapsed-demo' => [
 				'post_title'   => 'Article Changelog Collapsed Demo',
 				'post_content' => '<!-- wp:heading {"level":2} --><h2 class="wp-block-heading" id="benchmarks">Benchmarks</h2><!-- /wp:heading -->'
 					. '<!-- wp:paragraph --><p>This article shows two recent entries and collapses older items inside a native disclosure element.</p><!-- /wp:paragraph -->'
-					. '<!-- wp:article-changelog-block/ledger ' . wp_json_encode(
+					. '<!-- wp:article-changelog-block/ledger ' . $encode_attrs(
 						[
-							'instanceId'    => 'acl-collapsed-1',
-							'collapseAfter' => 2,
-							'entries'       => $collapsed_entries,
+							'instanceId'     => 'acl-collapsed-1',
+							'hasInitialized' => true,
+							'collapseAfter'  => 2,
+							'entries'        => $collapsed_entries,
 						]
 					) . ' -->'
 					. '<section class="wp-block-article-changelog-block-ledger" aria-labelledby="acl-heading-acl-collapsed-1"><h2 id="acl-heading-acl-collapsed-1" class="acl-heading">Article changelog</h2>'
 					. '<ol class="acl-list">'
-					. '<li class="acl-entry acl-entry--update"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-04-10">April 10, 2026</time><span class="acl-kind">Update</span><a class="acl-section-link" href="#benchmarks">Benchmarks</a></div><p class="p-summary acl-summary">Updated benchmark figures for WordPress 7.2.</p></li>'
-					. '<li class="acl-entry acl-entry--correction"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-04-04">April 4, 2026</time><span class="acl-kind">Correction</span></div><p class="p-summary acl-summary">Fixed a typo in the PHP minimum version table.</p></li>'
+					. '<li class="acl-entry acl-entry--update"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-04-10">April 10, 2026</time> <span class="acl-meta-sep" aria-hidden="true">· </span><span class="acl-kind">Update</span> <span class="acl-meta-sep" aria-hidden="true">· </span><a class="acl-section-link" href="#benchmarks">Benchmarks</a></div><div class="p-summary acl-summary">Updated benchmark figures for WordPress 7.2.</div></li>'
+					. '<li class="acl-entry acl-entry--correction"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-04-04">April 4, 2026</time> <span class="acl-meta-sep" aria-hidden="true">· </span><span class="acl-kind">Correction</span></div><div class="p-summary acl-summary">Fixed a typo in the PHP minimum version table.</div></li>'
 					. '</ol>'
 					. '<details class="acl-more"><summary class="acl-more-summary">Show 3 older entries</summary><ol class="acl-list acl-list--collapsed" start="3">'
-					. '<li class="acl-entry acl-entry--clarification"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-27">March 27, 2026</time><span class="acl-kind">Clarification</span></div><p class="p-summary acl-summary">Explained why cached responses were excluded from cold-start timings.</p></li>'
-					. '<li class="acl-entry acl-entry--addition"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-19">March 19, 2026</time><span class="acl-kind">Addition</span></div><p class="p-summary acl-summary">Added links to upstream test fixtures.</p></li>'
-					. '<li class="acl-entry acl-entry--update"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-11">March 11, 2026</time><span class="acl-kind">Update</span></div><p class="p-summary acl-summary">Initial editorial audit completed after publication.</p></li>'
+					. '<li class="acl-entry acl-entry--clarification"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-27">March 27, 2026</time> <span class="acl-meta-sep" aria-hidden="true">· </span><span class="acl-kind">Clarification</span></div><div class="p-summary acl-summary">Explained why cached responses were excluded from cold-start timings.</div></li>'
+					. '<li class="acl-entry acl-entry--addition"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-19">March 19, 2026</time> <span class="acl-meta-sep" aria-hidden="true">· </span><span class="acl-kind">Addition</span></div><div class="p-summary acl-summary">Added links to upstream test fixtures.</div></li>'
+					. '<li class="acl-entry acl-entry--update"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-11">March 11, 2026</time> <span class="acl-meta-sep" aria-hidden="true">· </span><span class="acl-kind">Update</span></div><div class="p-summary acl-summary">Initial editorial audit completed after publication.</div></li>'
 					. '</ol></details></section><!-- /wp:article-changelog-block/ledger -->',
 			],
 			'changelog-rtl-demo'       => [
 				'post_title'   => 'تجربة سجل تحديثات المقال',
 				'post_content' => '<!-- wp:heading {"level":2} --><h2 class="wp-block-heading" id="rtl-methodology">المنهجية</h2><!-- /wp:heading -->'
 					. '<!-- wp:paragraph --><p>يعرض هذا المثال سجل التعديلات والتصحيحات بخصائص منطقية تدعم العرض من اليمين إلى اليسار.</p><!-- /wp:paragraph -->'
-					. '<!-- wp:article-changelog-block/ledger ' . wp_json_encode(
+					. '<!-- wp:article-changelog-block/ledger ' . $encode_attrs(
 						[
-							'instanceId' => 'acl-rtl-1',
-							'heading'    => 'سجل تحديثات المقال',
-							'entries'    => $rtl_entries,
+							'instanceId'     => 'acl-rtl-1',
+							'hasInitialized' => true,
+							'heading'        => 'سجل تحديثات المقال',
+							'entries'        => $rtl_entries,
 						]
 					) . ' -->'
 					. '<section class="wp-block-article-changelog-block-ledger" aria-labelledby="acl-heading-acl-rtl-1"><h2 id="acl-heading-acl-rtl-1" class="acl-heading">سجل تحديثات المقال</h2>'
 					. '<ol class="acl-list">'
-					. '<li class="acl-entry acl-entry--correction"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-15">March 15, 2026</time><span class="acl-kind">Correction</span><a class="acl-section-link" href="#rtl-methodology">المنهجية</a></div><p class="p-summary acl-summary">تصحيح الرقم الإجمالي للعينات المذكورة في قسم المنهجية.</p></li>'
-					. '<li class="acl-entry acl-entry--update"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-09">March 9, 2026</time><span class="acl-kind">Update</span></div><p class="p-summary acl-summary">تحديث الروابط المرجعية الخاصة بمصادر البيانات.</p></li>'
+					. '<li class="acl-entry acl-entry--correction"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-15">March 15, 2026</time> <span class="acl-meta-sep" aria-hidden="true">· </span><span class="acl-kind">Correction</span> <span class="acl-meta-sep" aria-hidden="true">· </span><a class="acl-section-link" href="#rtl-methodology">المنهجية</a></div><div class="p-summary acl-summary">تصحيح الرقم الإجمالي للعينات المذكورة في قسم المنهجية.</div></li>'
+					. '<li class="acl-entry acl-entry--update"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-09">March 9, 2026</time> <span class="acl-meta-sep" aria-hidden="true">· </span><span class="acl-kind">Update</span></div><div class="p-summary acl-summary">تحديث الروابط المرجعية الخاصة بمصادر البيانات.</div></li>'
 					. '</ol></section><!-- /wp:article-changelog-block/ledger -->',
 			],
 			'changelog-schema-demo'    => [
 				'post_title'   => 'Article Changelog Schema Demo',
 				'post_content' => '<!-- wp:heading {"level":2} --><h2 class="wp-block-heading" id="schema-methodology">Methodology</h2><!-- /wp:heading -->'
 					. '<!-- wp:paragraph --><p>This article opts into Schema.org structured revision output on singular views.</p><!-- /wp:paragraph -->'
-					. '<!-- wp:article-changelog-block/ledger ' . wp_json_encode(
+					. '<!-- wp:article-changelog-block/ledger ' . $encode_attrs(
 						[
-							'instanceId' => 'acl-ld-demo-1',
-							'emitSchema' => true,
-							'entries'    => $schema_entries,
+							'instanceId'     => 'acl-ld-demo-1',
+							'hasInitialized' => true,
+							'emitSchema'     => true,
+							'entries'        => $schema_entries,
 						]
 					) . ' -->'
 					. '<section class="wp-block-article-changelog-block-ledger" aria-labelledby="acl-heading-acl-ld-demo-1"><h2 id="acl-heading-acl-ld-demo-1" class="acl-heading">Article changelog</h2>'
 					. '<ol class="acl-list">'
-					. '<li class="acl-entry acl-entry--correction"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-20">March 20, 2026</time><span class="acl-kind">Correction</span><a class="acl-section-link" href="#schema-methodology">Methodology</a></div><p class="p-summary acl-summary">Corrected the quarterly emissions baseline from 4.2 to 4.5 metric tons.</p></li>'
-					. '<li class="acl-entry acl-entry--clarification"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-12">March 12, 2026</time><span class="acl-kind">Clarification</span></div><p class="p-summary acl-summary">Clarified regional grid factors used in the 2026 estimate.</p></li>'
+					. '<li class="acl-entry acl-entry--correction"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-20">March 20, 2026</time> <span class="acl-meta-sep" aria-hidden="true">· </span><span class="acl-kind">Correction</span> <span class="acl-meta-sep" aria-hidden="true">· </span><a class="acl-section-link" href="#schema-methodology">Methodology</a></div><div class="p-summary acl-summary">Corrected the quarterly emissions baseline from 4.2 to 4.5 metric tons.</div></li>'
+					. '<li class="acl-entry acl-entry--clarification"><div class="acl-meta"><time class="dt-updated acl-date" datetime="2026-03-12">March 12, 2026</time> <span class="acl-meta-sep" aria-hidden="true">· </span><span class="acl-kind">Clarification</span></div><div class="p-summary acl-summary">Clarified regional grid factors used in the 2026 estimate.</div></li>'
 					. '</ol></section><!-- /wp:article-changelog-block/ledger -->',
 			],
 		];
@@ -223,8 +235,8 @@ if ( ! function_exists( 'acl_seed_demo_posts' ) ) {
 				'post_type'    => 'post',
 				'post_status'  => 'publish',
 				'post_name'    => $slug,
-				'post_title'   => $data['post_title'],
-				'post_content' => $data['post_content'],
+				'post_title'   => wp_slash( $data['post_title'] ),
+				'post_content' => wp_slash( $data['post_content'] ),
 			];
 
 			if ( $existing instanceof WP_Post ) {

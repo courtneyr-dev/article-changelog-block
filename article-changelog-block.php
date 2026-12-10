@@ -22,23 +22,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ACL_VERSION', '0.1.0' );
-define( 'ACL_PLUGIN_FILE', __FILE__ );
-define( 'ACL_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
+define( 'ACLB_VERSION', '0.1.0' );
+define( 'ACLB_PLUGIN_FILE', __FILE__ );
+define( 'ACLB_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 
-require_once ACL_PLUGIN_DIR . 'includes/class-schema.php';
+require_once ACLB_PLUGIN_DIR . 'includes/class-schema.php';
 
 /**
  * Registers the Article Changelog block from compiled metadata.
  */
-function acl_register_block(): void {
-	$block_dir = ACL_PLUGIN_DIR . 'build';
+function aclb_register_block(): void {
+	$block_dir = ACLB_PLUGIN_DIR . 'build';
 	if ( ! file_exists( $block_dir . '/block.json' ) ) {
 		return;
 	}
 
 	register_block_type( $block_dir );
 }
-add_action( 'init', 'acl_register_block' );
+add_action( 'init', 'aclb_register_block' );
 
 \ArticleChangelogBlock\Schema::register();
