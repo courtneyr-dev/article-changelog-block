@@ -1,0 +1,39 @@
+name: Plugin Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: plugin-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  plugin-check:
+    name: Plugin Check (distribution copy)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Copy the files a release ships
+        run: |
+          mkdir -p dist/article-changelog-block
+          rsync -rc --exclude-from=.distignore ./ dist/article-changelog-block/
+          test -f dist/article-changelog-block/article-changelog-block.php
+          test -f dist/article-changelog-block/build/block.json
+          test -f dist/article-changelog-block/readme.txt
+          find dist/article-changelog-block -type f | sort
+
+      - name: Run Plugin Check
+        uses: wordpress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
+        with:
+          build-dir: dist/article-changelog-block
+          slug: article-changelog-block

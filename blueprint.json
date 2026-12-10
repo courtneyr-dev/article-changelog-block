@@ -1,0 +1,37 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"meta": {
+		"title": "Article Changelog Block Demo",
+		"author": "Courtney Robertson",
+		"description": "Try Article Changelog Block with sample articles showing dated corrections, collapsible history, RTL layout, and opt-in Schema.org CorrectionComment output."
+	},
+	"landingPage": "/changelog-demo/",
+	"preferredVersions": {
+		"php": "8.3",
+		"wp": "latest"
+	},
+	"features": {
+		"networking": true
+	},
+	"login": true,
+	"steps": [
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "git:directory",
+				"url": "https://github.com/courtneyr-dev/article-changelog-block.git",
+				"ref": "main",
+				"refType": "branch",
+				"path": "/"
+			},
+			"options": {
+				"activate": true,
+				"targetFolderName": "article-changelog-block"
+			}
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php require '/wordpress/wp-load.php'; require_once WP_PLUGIN_DIR . '/article-changelog-block/examples/seed-demo.php'; acl_seed_demo_posts(); ?>"
+		}
+	]
+}
