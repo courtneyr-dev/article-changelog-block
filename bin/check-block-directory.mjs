@@ -217,7 +217,6 @@ function main() {
 				const pairs = [
 					[ 'Version', 'Stable tag' ],
 					[ 'Requires at least', 'Requires at least' ],
-					[ 'Tested up to', 'Tested up to' ],
 					[ 'Requires PHP', 'Requires PHP' ],
 				];
 				for ( const [ phpField, readmeField ] of pairs ) {
@@ -228,6 +227,14 @@ function main() {
 							`Header mismatch between ${ slug }.php (${ phpField }="${ a }") and readme.txt (${ readmeField }="${ b }").`
 						);
 					}
+				}
+				if ( extractHeader( mainSrc, 'Tested up to' ) !== '' ) {
+					failures.push(
+						`${ slug }.php must not declare Tested up to (Plugin Check requires it only in readme.txt).`
+					);
+				}
+				if ( extractHeader( readme, 'Tested up to' ) === '' ) {
+					failures.push( 'readme.txt must declare Tested up to.' );
 				}
 			}
 		}

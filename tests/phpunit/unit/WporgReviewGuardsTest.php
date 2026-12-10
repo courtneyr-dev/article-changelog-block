@@ -149,7 +149,8 @@ final class WporgReviewGuardsTest extends TestCase {
 
 		$this->assertSame( $this->extract_header( $main_php, 'Version' ), $this->extract_header( $readme, 'Stable tag' ) );
 		$this->assertSame( $this->extract_header( $main_php, 'Requires at least' ), $this->extract_header( $readme, 'Requires at least' ) );
-		$this->assertSame( $this->extract_header( $main_php, 'Tested up to' ), $this->extract_header( $readme, 'Tested up to' ) );
+		$this->assertSame( '', $this->extract_header( $main_php, 'Tested up to' ) );
+		$this->assertNotSame( '', $this->extract_header( $readme, 'Tested up to' ) );
 		$this->assertSame( $this->extract_header( $main_php, 'Requires PHP' ), $this->extract_header( $readme, 'Requires PHP' ) );
 	}
 
