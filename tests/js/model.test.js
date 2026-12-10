@@ -81,7 +81,31 @@ test( 'calendar date parsing rejects impossible Gregorian dates and avoids UTC s
 
 	assert.equal( formatCalendarDate( '2026-01-01' ), 'January 1, 2026' );
 	assert.equal( formatCalendarDate( '2026-12-31' ), 'December 31, 2026' );
+	assert.equal(
+		formatCalendarDate( '2026-03-01', [
+			'Jan',
+			'Feb',
+			'Mar',
+			'Apr',
+			'May',
+			'Jun',
+			'Jul',
+			'Aug',
+			'Sep',
+			'Oct',
+			'Nov',
+			'Dec',
+		] ),
+		'Mar 1, 2026'
+	);
 	assert.equal( formatCalendarDate( '2026-02-30' ), '' );
+
+	const { formatAnchorFallback } = await import( '../../src/model.js' );
+	assert.equal(
+		formatAnchorFallback( '#data-sources_v2' ),
+		'data sources v2'
+	);
+	assert.equal( formatAnchorFallback( 'javascript:alert(1)' ), '' );
 
 	const fixedLocal = new Date( 2026, 2, 9, 23, 55, 0 );
 	assert.equal( getLocalTodayIsoDate( fixedLocal ), '2026-03-09' );

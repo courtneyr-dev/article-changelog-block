@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace ArticleChangelogBlock\Tests;
 
-use ACL_Test_State;
+use ACLB_Test_State;
 use ArticleChangelogBlock\Schema;
 use PHPUnit\Framework\TestCase;
 use WP_Post;
@@ -18,7 +18,7 @@ final class SchemaTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		ACL_Test_State::reset();
+		ACLB_Test_State::reset();
 		Schema::reset();
 	}
 
@@ -28,17 +28,17 @@ final class SchemaTest extends TestCase {
 
 		$flags = [ 'is_admin', 'is_feed', 'is_embed', 'wp_doing_ajax', 'wp_doing_cron' ];
 		foreach ( $flags as $flag ) {
-			ACL_Test_State::reset();
-			ACL_Test_State::$globals[ $flag ] = true;
+			ACLB_Test_State::reset();
+			ACLB_Test_State::$globals[ $flag ] = true;
 			$this->assertFalse( Schema::is_eligible_context( 10 ), "Expected false when {$flag} is true" );
 		}
 
-		ACL_Test_State::reset();
-		ACL_Test_State::$globals['is_singular'] = false;
+		ACLB_Test_State::reset();
+		ACLB_Test_State::$globals['is_singular'] = false;
 		$this->assertFalse( Schema::is_eligible_context( 10 ) );
 
-		ACL_Test_State::reset();
-		ACL_Test_State::$globals['password_required_ids'] = [ 10 ];
+		ACLB_Test_State::reset();
+		ACLB_Test_State::$globals['password_required_ids'] = [ 10 ];
 		$this->assertFalse( Schema::is_eligible_context( 10 ) );
 	}
 
@@ -64,7 +64,7 @@ final class SchemaTest extends TestCase {
 					[
 						'isoDate'       => '2026-03-20',
 						'kind'          => 'update',
-						'summary'       => 'Second chronologically.',
+						'summary'       => 'Second chronologically.<br>Second sentence.',
 						'sectionAnchor' => '#methods',
 					],
 					[
@@ -84,8 +84,8 @@ final class SchemaTest extends TestCase {
 			. '</div><!-- /wp:columns -->'
 			. '</div><!-- /wp:group -->';
 
-		ACL_Test_State::$posts[42]      = new WP_Post( 42, $content );
-		ACL_Test_State::$permalinks[42] = 'https://example.org/deep-dive/';
+		ACLB_Test_State::$posts[42]      = new WP_Post( 42, $content );
+		ACLB_Test_State::$permalinks[42] = 'https://example.org/deep-dive/';
 
 		$comments = Schema::get_corrections_for_post( 42 );
 
@@ -95,7 +95,7 @@ final class SchemaTest extends TestCase {
 		$this->assertArrayNotHasKey( 'url', $comments[0] );
 
 		$this->assertSame( '2026-03-20', $comments[1]['datePublished'] );
-		$this->assertSame( 'Second chronologically.', $comments[1]['text'] );
+		$this->assertSame( 'Second chronologically. Second sentence.', $comments[1]['text'] );
 		$this->assertSame( 'https://example.org/deep-dive/#methods', $comments[1]['url'] );
 	}
 
@@ -121,14 +121,14 @@ final class SchemaTest extends TestCase {
 					],
 					[
 						'isoDate' => '2024-02-29',
-						'kind'    => 'addition',
-						'summary' => 'Valid leap day entry.',
+						'kind'    => '',
+						'summary' => 'Omitted kind defaults safely on valid leap day.',
 					],
 				],
 			]
 		);
 
-		ACL_Test_State::$posts[5] = new WP_Post(
+		ACLB_Test_State::$posts[5] = new WP_Post(
 			5,
 			'<!-- wp:article-changelog-block/ledger ' . $attrs . ' /-->'
 		);
@@ -136,10 +136,10 @@ final class SchemaTest extends TestCase {
 		$comments = Schema::get_corrections_for_post( 5 );
 		$this->assertCount( 1, $comments );
 		$this->assertSame( '2024-02-29', $comments[0]['datePublished'] );
-		$this->assertSame( 'Valid leap day entry.', $comments[0]['text'] );
+		$this->assertSame( 'Omitted kind defaults safely on valid leap day.', $comments[0]['text'] );
 	}
 
-	public function test_yoast_schema_filter_deduplicates_footer_jsonld_output(): void {
+	public function test_yoast_schema_filter_normalizes_associative_correction_and_deduplicates_repeat_calls(): void {
 		$attrs = wp_json_encode(
 			[
 				'emitSchema' => true,
@@ -153,29 +153,74 @@ final class SchemaTest extends TestCase {
 			]
 		);
 
-		ACL_Test_State::$globals['queried_object_id'] = 7;
-		ACL_Test_State::$posts[7]                     = new WP_Post(
+		ACLB_Test_State::$globals['queried_object_id'] = 7;
+		ACLB_Test_State::$posts[7]                     = new WP_Post(
 			7,
 			'<!-- wp:article-changelog-block/ledger ' . $attrs . ' /-->'
 		);
 
+		$context    = (object) [ 'post' => ACLB_Test_State::$posts[7] ];
 		$yoast_data = Schema::filter_yoast_article(
-			[ '@type' => 'Article' ],
-			(object) [ 'post' => ACL_Test_State::$posts[7] ]
+			[
+				'@type'      => 'Article',
+				'correction' => [
+					'@type' => 'CorrectionComment',
+					'text'  => 'Pre-existing single associative item.',
+				],
+			],
+			$context
 		);
 
-		$this->assertArrayHasKey( 'correction', $yoast_data );
-		$this->assertCount( 1, $yoast_data['correction'] );
-		$this->assertSame( 'CorrectionComment', $yoast_data['correction'][0]['@type'] );
+		$this->assertTrue( array_is_list( $yoast_data['correction'] ) );
+		$this->assertCount( 2, $yoast_data['correction'] );
+		$this->assertSame( 'Pre-existing single associative item.', $yoast_data['correction'][0]['text'] );
+		$this->assertSame( 'Yoast dedupe entry.', $yoast_data['correction'][1]['text'] );
 
+		// Second filter call on same post must not duplicate CorrectionComment items.
+		$second_pass = Schema::filter_yoast_article( $yoast_data, $context );
+		$this->assertCount( 2, $second_pass['correction'] );
+
+		// Footer output must remain suppressed after Yoast handled the post.
 		ob_start();
 		Schema::render_footer_jsonld();
 		$footer_output = (string) ob_get_clean();
-
 		$this->assertSame( '', $footer_output );
 	}
 
-	public function test_footer_jsonld_escapes_script_breakout_sequences(): void {
+	public function test_secondary_query_post_mismatch_is_rejected_and_footer_requires_queried_id(): void {
+		$attrs = wp_json_encode(
+			[
+				'emitSchema' => true,
+				'entries'    => [
+					[
+						'isoDate' => '2026-03-14',
+						'kind'    => 'correction',
+						'summary' => 'Primary entry.',
+					],
+				],
+			]
+		);
+
+		ACLB_Test_State::$globals['queried_object_id'] = 10;
+		ACLB_Test_State::$posts[20]                    = new WP_Post(
+			20,
+			'<!-- wp:article-changelog-block/ledger ' . $attrs . ' /-->'
+		);
+
+		$result = Schema::filter_yoast_article(
+			[ '@type' => 'Article' ],
+			(object) [ 'post' => ACLB_Test_State::$posts[20] ]
+		);
+		$this->assertArrayNotHasKey( 'correction', $result );
+
+		// Unset queried_object_id (0) emits nothing rather than leaking another query's post ID.
+		ACLB_Test_State::$globals['queried_object_id'] = 0;
+		ob_start();
+		Schema::render_footer_jsonld();
+		$this->assertSame( '', (string) ob_get_clean() );
+	}
+
+	public function test_footer_jsonld_escapes_script_breakout_and_handles_invalid_utf8_cleanly(): void {
 		$attrs = wp_json_encode(
 			[
 				'emitSchema' => true,
@@ -189,12 +234,12 @@ final class SchemaTest extends TestCase {
 			]
 		);
 
-		ACL_Test_State::$globals['queried_object_id'] = 9;
-		ACL_Test_State::$posts[9]                     = new WP_Post(
+		ACLB_Test_State::$globals['queried_object_id'] = 9;
+		ACLB_Test_State::$posts[9]                     = new WP_Post(
 			9,
 			'<!-- wp:article-changelog-block/ledger ' . $attrs . ' /-->'
 		);
-		ACL_Test_State::$permalinks[9] = 'https://example.org/xss-test/';
+		ACLB_Test_State::$permalinks[9] = 'https://example.org/xss-test/';
 
 		ob_start();
 		Schema::render_footer_jsonld();
@@ -212,5 +257,28 @@ final class SchemaTest extends TestCase {
 		$this->assertSame( 'https://schema.org', $decoded['@context'] );
 		$this->assertSame( 'Article', $decoded['@type'] );
 		$this->assertSame( 'Escaped </script><script>alert(1)</script> & "quoted".', $decoded['correction'][0]['text'] );
+
+		// Malformed UTF-8 causing wp_json_encode() to return false must emit nothing.
+		ACLB_Test_State::$posts[9]->post_content = '<!-- wp:article-changelog-block/ledger {"emitSchema":true,"entries":[{"isoDate":"2026-03-14","kind":"correction","summary":"Valid"}]} /-->';
+		ACLB_Test_State::$permalinks[9]          = "https://example.org/\xB1\x31/";
+		ob_start();
+		Schema::render_footer_jsonld();
+		$this->assertSame( '', (string) ob_get_clean() );
+	}
+
+	public function test_deduplicate_heading_ids_rewrites_colliding_empty_or_synced_pattern_sections(): void {
+		$block_one = '<section class="wp-block-article-changelog-block-ledger" aria-labelledby="acl-heading"><h2 id="acl-heading" class="acl-heading">First</h2></section>';
+		$block_two = '<section class="wp-block-article-changelog-block-ledger" aria-labelledby="acl-heading"><h2 id="acl-heading" class="acl-heading">Second</h2></section>';
+		$block_three = '<section class="wp-block-article-changelog-block-ledger" aria-labelledby="acl-heading"><h3 id="acl-heading" class="acl-heading">Third</h3></section>';
+
+		$out_one   = Schema::deduplicate_heading_ids( $block_one );
+		$out_two   = Schema::deduplicate_heading_ids( $block_two );
+		$out_three = Schema::deduplicate_heading_ids( $block_three );
+
+		$this->assertSame( $block_one, $out_one );
+		$this->assertStringContainsString( 'aria-labelledby="acl-heading-2"', $out_two );
+		$this->assertStringContainsString( 'id="acl-heading-2"', $out_two );
+		$this->assertStringContainsString( 'aria-labelledby="acl-heading-3"', $out_three );
+		$this->assertStringContainsString( 'id="acl-heading-3"', $out_three );
 	}
 }

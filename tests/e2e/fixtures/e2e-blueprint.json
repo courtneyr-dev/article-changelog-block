@@ -12,7 +12,7 @@
 		},
 		{
 			"step": "runPHP",
-			"code": "<?php require '/wordpress/wp-load.php'; require_once WP_PLUGIN_DIR . '/article-changelog-block/examples/seed-demo.php'; acl_seed_demo_posts(); ?>"
+			"code": "<?php require '/wordpress/wp-load.php'; require_once WP_PLUGIN_DIR . '/article-changelog-block/examples/seed-demo.php'; aclb_seed_demo_posts(); if ( ! username_exists( 'author_e2e' ) ) { wp_insert_user( [ 'user_login' => 'author_e2e', 'user_pass' => 'password', 'user_email' => 'author@example.org', 'role' => 'author' ] ); } ?>"
 		}
 	]
 }

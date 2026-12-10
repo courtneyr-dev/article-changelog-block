@@ -2,7 +2,7 @@ const path = require( 'path' );
 const { defineConfig, devices } = require( '@playwright/test' );
 
 const ROOT_DIR = __dirname;
-const PORT = process.env.ACL_PLAYGROUND_PORT || '9402';
+const PORT = process.env.ACLB_PLAYGROUND_PORT || '9402';
 const BASE_URL = `http://127.0.0.1:${ PORT }`;
 
 module.exports = defineConfig( {

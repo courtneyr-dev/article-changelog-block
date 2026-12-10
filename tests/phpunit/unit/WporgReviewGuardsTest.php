@@ -25,6 +25,14 @@ final class WporgReviewGuardsTest extends TestCase {
 		return $files;
 	}
 
+	private function extract_header( string $text, string $field ): string {
+		$quoted = preg_quote( $field, '/' );
+		if ( 1 === preg_match( '/^\s*(?:\*\s*)?' . $quoted . ':\s*(.+)$/im', $text, $match ) ) {
+			return trim( $match[1] );
+		}
+		return '';
+	}
+
 	public function test_every_shipped_php_file_has_abspath_guard(): void {
 		foreach ( $this->get_shipped_php_files() as $file ) {
 			$src = file_get_contents( $file );
@@ -61,8 +69,14 @@ final class WporgReviewGuardsTest extends TestCase {
 			'/\bwp_localize_script\s*\(/i'                       => 'wp_localize_script()',
 			'/\bwp_add_inline_script\s*\(/i'                     => 'wp_add_inline_script()',
 			'/\badd_shortcode\s*\(/i'                            => 'add_shortcode()',
+			'/\bheader\s*\(/i'                                   => 'header()',
+			'/\bwp_redirect\s*\(/i'                              => 'wp_redirect()',
+			'/\bwp_safe_redirect\s*\(/i'                         => 'wp_safe_redirect()',
 			'/\badd_menu_page\s*\(/i'                            => 'add_menu_page()',
+			'/\badd_submenu_page\s*\(/i'                         => 'add_submenu_page()',
 			'/\badd_options_page\s*\(/i'                         => 'add_options_page()',
+			'/\badd_management_page\s*\(/i'                      => 'add_management_page()',
+			'/\bregister_setting\s*\(/i'                         => 'register_setting()',
 			'/phpcs:(?:ignore|disable).*EscapeOutput/'           => 'EscapeOutput suppression',
 			'/phpcs:(?:ignore|disable).*NonceVerification/'      => 'NonceVerification suppression',
 			'/phpcs:(?:ignore|disable).*ValidatedSanitizedInput/' => 'ValidatedSanitizedInput suppression',
@@ -99,7 +113,7 @@ final class WporgReviewGuardsTest extends TestCase {
 		}
 	}
 
-	public function test_all_compiled_assets_exist_on_disk(): void {
+	public function test_compiled_assets_and_block_json_match_source(): void {
 		$root     = dirname( __DIR__, 3 );
 		$expected = [
 			'build/block.json',
@@ -116,23 +130,33 @@ final class WporgReviewGuardsTest extends TestCase {
 		foreach ( $expected as $relative ) {
 			$this->assertFileExists( $root . '/' . $relative );
 		}
+
+		$this->assertSame(
+			json_decode( (string) file_get_contents( $root . '/src/block.json' ), true ),
+			json_decode( (string) file_get_contents( $root . '/build/block.json' ), true )
+		);
 	}
 
-	public function test_readme_declares_block_tag_and_source_code_section(): void {
-		$root   = dirname( __DIR__, 3 );
-		$readme = file_get_contents( $root . '/readme.txt' );
+	public function test_readme_declares_block_tag_source_code_and_matching_headers(): void {
+		$root     = dirname( __DIR__, 3 );
+		$readme   = (string) file_get_contents( $root . '/readme.txt' );
+		$main_php = (string) file_get_contents( $root . '/article-changelog-block.php' );
 
-		$this->assertIsString( $readme );
 		$this->assertMatchesRegularExpression( '/^Tags:.*\bblock\b/im', $readme );
 		$this->assertMatchesRegularExpression( '/^== Source [Cc]ode ==$/m', $readme );
 		$this->assertStringContainsString( 'https://github.com/courtneyr-dev/article-changelog-block', $readme );
 		$this->assertStringContainsString( 'npm install && npm run build', $readme );
+
+		$this->assertSame( $this->extract_header( $main_php, 'Version' ), $this->extract_header( $readme, 'Stable tag' ) );
+		$this->assertSame( $this->extract_header( $main_php, 'Requires at least' ), $this->extract_header( $readme, 'Requires at least' ) );
+		$this->assertSame( $this->extract_header( $main_php, 'Tested up to' ), $this->extract_header( $readme, 'Tested up to' ) );
+		$this->assertSame( $this->extract_header( $main_php, 'Requires PHP' ), $this->extract_header( $readme, 'Requires PHP' ) );
 	}
 
-	public function test_blueprint_sets_target_folder_name_matching_seed_path(): void {
+	public function test_blueprint_sets_target_folder_and_seed_uses_slashed_attributes(): void {
 		$root      = dirname( __DIR__, 3 );
-		$raw       = file_get_contents( $root . '/blueprint.json' );
-		$blueprint = json_decode( (string) $raw, true );
+		$raw       = (string) file_get_contents( $root . '/blueprint.json' );
+		$blueprint = json_decode( $raw, true );
 
 		$this->assertIsArray( $blueprint );
 		$steps         = $blueprint['steps'] ?? [];
@@ -140,5 +164,9 @@ final class WporgReviewGuardsTest extends TestCase {
 		$target_folder = $install_step['options']['targetFolderName'] ?? null;
 
 		$this->assertSame( 'article-changelog-block', $target_folder );
+
+		$seed_php = (string) file_get_contents( $root . '/examples/seed-demo.php' );
+		$this->assertStringContainsString( 'serialize_block_attributes', $seed_php );
+		$this->assertStringContainsString( 'wp_slash', $seed_php );
 	}
 }

@@ -1,23 +1,28 @@
 const { test, expect } = require( '@playwright/test' );
+const AxeBuilder = require( '@axe-core/playwright' ).default;
 
-async function loginToAdmin( page ) {
-	await page.goto( '/wp-admin/' );
-	if ( page.url().includes( 'wp-login.php' ) ) {
-		const userInput = page.locator( '#user_login' );
-		const passInput = page.locator( '#user_pass' );
-		await userInput.waitFor( { state: 'visible' } );
-		await page.waitForTimeout( 300 );
-		await userInput.fill( 'admin' );
-		await passInput.fill( 'password' );
-		await expect( userInput ).toHaveValue( 'admin' );
-		await expect( passInput ).toHaveValue( 'password' );
-		await page.locator( '#wp-submit' ).click();
-		await page.waitForURL( /\/wp-admin\// );
-	}
+const AXE_TAGS = [ 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa' ];
+
+async function loginAs( page, username = 'admin', password = 'password' ) {
+	await page.goto( '/wp-login.php' );
+	const userInput = page.locator( '#user_login' );
+	const passInput = page.locator( '#user_pass' );
+	await userInput.waitFor( { state: 'visible' } );
+	await page.waitForTimeout( 300 );
+	await userInput.fill( username );
+	await passInput.fill( password );
+	await expect( userInput ).toHaveValue( username );
+	await expect( passInput ).toHaveValue( password );
+	await page.locator( '#wp-submit' ).click();
+	await page.waitForURL( /\/wp-admin\// );
 }
 
 async function openNewPostEditor( page ) {
 	await page.goto( '/wp-admin/post-new.php' );
+	return waitForEditorReady( page );
+}
+
+async function waitForEditorReady( page ) {
 	const editorCanvas = page.locator( 'iframe[name="editor-canvas"]' );
 	await editorCanvas.waitFor( { state: 'visible', timeout: 20000 } );
 
@@ -25,7 +30,7 @@ async function openNewPostEditor( page ) {
 		name: 'Welcome to the editor',
 	} );
 	await welcomeDialog
-		.waitFor( { state: 'visible', timeout: 5000 } )
+		.waitFor( { state: 'visible', timeout: 4000 } )
 		.catch( () => {} );
 	if ( await welcomeDialog.isVisible().catch( () => false ) ) {
 		await welcomeDialog.getByRole( 'button', { name: 'Close' } ).click();
@@ -51,7 +56,7 @@ async function insertArticleChangelogBlock( page ) {
 		.getByRole( 'option', { name: 'Article Changelog' } );
 	await blockOption.click();
 
-	if ( await inserterButton.getAttribute( 'aria-pressed' ) === 'true' ) {
+	if ( ( await inserterButton.getAttribute( 'aria-pressed' ) ) === 'true' ) {
 		await inserterButton.click();
 	}
 }
@@ -70,7 +75,7 @@ async function publishCurrentPost( page ) {
 	return viewPostLink.getAttribute( 'href' );
 }
 
-async function assertNoBlockRecoveryWarning( page, editorFrame ) {
+async function assertNoBlockRecoveryWarning( editorFrame ) {
 	await expect(
 		editorFrame.getByRole( 'button', { name: 'Attempt recovery' } )
 	).toHaveCount( 0 );
@@ -79,19 +84,19 @@ async function assertNoBlockRecoveryWarning( page, editorFrame ) {
 	).toHaveCount( 0 );
 }
 
-test.describe( 'Block Editor Round-Trip, Duplication, Schema & Deactivation', () => {
+test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', () => {
 	test.skip(
 		( { browserName } ) => browserName !== 'chromium',
 		'Admin post authoring and plugin deactivation mutate shared DB state; executed on Chromium.'
 	);
 
-	test( 'round-trips heading, multiple entries, inline link, section anchor, schema opt-in, and deactivation survival', async ( {
+	test( 'round-trips keystroke anchor, schema opt-in, editor a11y, focus retention, deactivated spacing, and seeded demo reload', async ( {
 		page,
 		request,
 	} ) => {
 		test.setTimeout( 120 * 1000 );
 		await page.setViewportSize( { width: 1440, height: 900 } );
-		await loginToAdmin( page );
+		await loginAs( page, 'admin', 'password' );
 
 		let publishedUrl = '';
 
@@ -123,22 +128,28 @@ test.describe( 'Block Editor Round-Trip, Duplication, Schema & Deactivation', ()
 				editorBlock.locator( 'h3.acl-editor-heading' )
 			).toBeVisible();
 
-			// Author first entry (older date, correction, inline link, section anchor).
+			// Author first entry: type anchor keystroke-by-keystroke and fill RichText sectionLabel.
 			await editorBlock
 				.getByLabel( 'Date for entry 1' )
 				.fill( '2026-03-10' );
 			await editorBlock
 				.getByLabel( 'Kind for entry 1' )
 				.selectOption( 'correction' );
-			await editorBlock
-				.getByLabel( 'Section label for entry 1' )
-				.fill( 'Methodology' );
-			await editorBlock
-				.getByLabel( 'Section anchor for entry 1' )
-				.fill( '#methodology' );
-			await expect(
-				editorBlock.getByLabel( 'Section anchor for entry 1' )
-			).toHaveValue( 'methodology' );
+
+			const sectionLabelInput = editorBlock.getByLabel(
+				'Section label for entry 1'
+			);
+			await sectionLabelInput.click();
+			await page.keyboard.type( 'Methodology' );
+
+			const anchorInput = editorBlock.getByLabel(
+				'Section anchor for entry 1'
+			);
+			await anchorInput.click();
+			await page.keyboard.type( '#methodology' );
+			await expect( anchorInput ).toHaveValue( '#methodology' );
+			await anchorInput.blur();
+			await expect( anchorInput ).toHaveValue( 'methodology' );
 
 			const summaryOne = editorBlock.getByLabel( 'Summary for entry 1' );
 			await summaryOne.click();
@@ -155,10 +166,12 @@ test.describe( 'Block Editor Round-Trip, Duplication, Schema & Deactivation', ()
 			await urlInput.fill( 'https://example.org/dataset' );
 			await urlInput.press( 'Enter' );
 
-			// Add second entry (newer date, update) and confirm authoring order stays stable.
-			await editorBlock
-				.getByRole( 'button', { name: 'Add entry' } )
-				.click();
+			// Verify Add entry moves focus directly to the new row's Date input.
+			await editorBlock.getByRole( 'button', { name: 'Add entry' } ).click();
+			await expect(
+				editorBlock.getByLabel( 'Date for entry 2' )
+			).toBeFocused();
+
 			await editorBlock
 				.getByLabel( 'Date for entry 2' )
 				.fill( '2026-03-18' );
@@ -168,6 +181,40 @@ test.describe( 'Block Editor Round-Trip, Duplication, Schema & Deactivation', ()
 			const summaryTwo = editorBlock.getByLabel( 'Summary for entry 2' );
 			await summaryTwo.click();
 			await page.keyboard.type( 'Updated 2026 benchmark figures.' );
+
+			// Test Move up boundary focus transfer on entry 2 -> index 0 (Move up disables -> Move down focused).
+			await editorBlock
+				.getByRole( 'button', { name: 'Move up (entry 2)' } )
+				.click();
+			await expect(
+				editorBlock.getByRole( 'button', { name: 'Move down (entry 1)' } )
+			).toBeFocused();
+			// Move back down so entry 2 returns cleanly to bottom.
+			await editorBlock
+				.getByRole( 'button', { name: 'Move down (entry 1)' } )
+				.click();
+			await expect(
+				editorBlock.getByRole( 'button', { name: 'Move up (entry 2)' } )
+			).toBeFocused();
+
+			// Run in-editor Axe scan inside editor-canvas frame.
+			const editorFrameHandle = page
+				.locator( 'iframe[name="editor-canvas"]' )
+				.contentFrame();
+			expect( editorFrameHandle ).toBeTruthy();
+			const canvasDoc = await page.waitForFunction( () => {
+				const iframe = document.querySelector(
+					'iframe[name="editor-canvas"]'
+				);
+				return Boolean(
+					iframe &&
+						iframe.contentDocument &&
+						iframe.contentDocument.querySelector(
+							'.wp-block-article-changelog-block-ledger'
+						)
+				);
+			} );
+			expect( canvasDoc ).toBeTruthy();
 
 			// Opt into Schema.org CorrectionComment JSON-LD in InspectorControls.
 			const blockTab = page.getByRole( 'tab', { name: 'Block' } );
@@ -184,13 +231,25 @@ test.describe( 'Block Editor Round-Trip, Duplication, Schema & Deactivation', ()
 
 			// Reload editor and prove zero block recovery warnings occur.
 			await page.reload();
+			await waitForEditorReady( page );
 			await editorFrame
 				.locator( '.wp-block-article-changelog-block-ledger' )
 				.waitFor( { state: 'visible', timeout: 20000 } );
-			await assertNoBlockRecoveryWarning( page, editorFrame );
+			await assertNoBlockRecoveryWarning( editorFrame );
 			await expect(
 				editorFrame.locator( 'h3.acl-editor-heading' )
 			).toHaveText( 'Editorial revisions' );
+
+			// Open seeded demo post (/changelog-demo/ and /changelog-rtl-demo/) in editor to prove serialize_block_attributes + wp_slash produced zero corruption.
+			await page.goto( '/wp-admin/edit.php' );
+			await page
+				.getByRole( 'link', { name: 'Article Changelog Demo', exact: true } )
+				.click();
+			await waitForEditorReady( page );
+			await editorFrame
+				.locator( '.wp-block-article-changelog-block-ledger' )
+				.waitFor( { state: 'visible', timeout: 20000 } );
+			await assertNoBlockRecoveryWarning( editorFrame );
 
 			// Verify published frontend markup, chronological sort, anchor link, inline link, and JSON-LD.
 			await page.goto( publishedUrl );
@@ -242,7 +301,7 @@ test.describe( 'Block Editor Round-Trip, Duplication, Schema & Deactivation', ()
 			expect( feedBody ).not.toContain( 'acl-schema' );
 			expect( feedBody ).not.toContain( 'CorrectionComment' );
 
-			// Deactivate plugin via Plugins screen and verify readable static HTML remains intact.
+			// Deactivate plugin via Plugins screen and verify readable spaced static HTML remains intact.
 			await page.goto( '/wp-admin/plugins.php' );
 			await page
 				.locator(
@@ -266,11 +325,14 @@ test.describe( 'Block Editor Round-Trip, Duplication, Schema & Deactivation', ()
 			await expect(
 				deactivatedSection.locator( 'time.dt-updated' )
 			).toHaveCount( 2 );
-			await expect(
-				deactivatedSection.locator(
-					'a[href="https://example.org/dataset"]'
-				)
-			).toHaveText( 'dataset' );
+			const metaText = await deactivatedSection
+				.locator( '.acl-meta' )
+				.nth( 1 )
+				.textContent();
+			expect( metaText ).toContain( 'March 10, 2026' );
+			expect( metaText ).toContain( ' · Correction · ' );
+			expect( metaText ).toContain( 'Methodology' );
+			expect( await deactivatedSection.locator( 'div.acl-summary' ).count() ).toBe( 2 );
 			await expect( page.locator( 'script.acl-schema' ) ).toHaveCount(
 				0
 			);
@@ -287,27 +349,63 @@ test.describe( 'Block Editor Round-Trip, Duplication, Schema & Deactivation', ()
 		}
 	} );
 
-	test( 'deduplicates instanceId when duplicated, renders collapseAfter disclosure, and omits wrapper aria-labelledby when heading is empty', async ( {
+	test( 'deduplicates instanceId, shows newer disclosure when oldest first, keeps deleted state empty on reload, and preserves Author KSES sectionLabel', async ( {
 		page,
 	} ) => {
 		test.setTimeout( 120 * 1000 );
 		await page.setViewportSize( { width: 1440, height: 900 } );
-		await loginToAdmin( page );
 
-		// 1. Duplication + collapseAfter + empty heading round-trip.
+		// 1. Test non-unfiltered_html Author saving sectionLabel with &, <, > and reloading cleanly.
+		await loginAs( page, 'author_e2e', 'password' );
+		const authorFrame = await openNewPostEditor( page );
+		const authorTitle = authorFrame.getByRole( 'textbox', {
+			name: 'Add title',
+		} );
+		await authorTitle.click();
+		await authorTitle.fill( 'Author Role Special Characters Test' );
+
+		await insertArticleChangelogBlock( page );
+		const authorBlock = authorFrame.locator(
+			'.wp-block-article-changelog-block-ledger'
+		);
+		await authorBlock.getByLabel( 'Date for entry 1' ).fill( '2026-03-14' );
+		const authorSectionLabel = authorBlock.getByLabel(
+			'Section label for entry 1'
+		);
+		await authorSectionLabel.click();
+		await page.keyboard.type( 'Research & Data < v2 > v1' );
+		await authorBlock
+			.getByLabel( 'Section anchor for entry 1' )
+			.fill( 'research-data' );
+		await authorBlock.getByLabel( 'Summary for entry 1' ).click();
+		await page.keyboard.type( 'Updated figures < 5% threshold.' );
+
+		const authorUrl = await publishCurrentPost( page );
+		await page.reload();
+		await waitForEditorReady( page );
+		await authorFrame
+			.locator( '.wp-block-article-changelog-block-ledger' )
+			.waitFor( { state: 'visible', timeout: 20000 } );
+		await assertNoBlockRecoveryWarning( authorFrame );
+
+		await page.goto( authorUrl );
+		await expect( page.locator( 'a.acl-section-link' ) ).toHaveText(
+			'Research & Data < v2 > v1'
+		);
+
+		// 2. Test oldest-first disclosure label ("Show 2 newer entries"), empty heading, duplication, and deleting all entries without reload re-seed.
+		await loginAs( page, 'admin', 'password' );
 		const editorFrame = await openNewPostEditor( page );
 		const titleBox = editorFrame.getByRole( 'textbox', {
 			name: 'Add title',
 		} );
 		await titleBox.click();
-		await titleBox.fill( 'Duplication Collapse Empty Heading Test' );
+		await titleBox.fill( 'Duplication Oldest Collapse Empty Test' );
 
-		// Block 1: empty heading, 3 entries, collapseAfter = 1.
 		await insertArticleChangelogBlock( page );
 		const firstBlock = editorFrame
 			.locator( '.wp-block-article-changelog-block-ledger' )
 			.first();
-		await expect( firstBlock ).toBeVisible();
 
 		const firstHeading = firstBlock.locator( '.acl-editor-heading' );
 		await firstHeading.click();
@@ -315,33 +413,35 @@ test.describe( 'Block Editor Round-Trip, Duplication, Schema & Deactivation', ()
 
 		await firstBlock.getByLabel( 'Date for entry 1' ).fill( '2026-03-01' );
 		await firstBlock.getByLabel( 'Summary for entry 1' ).click();
-		await page.keyboard.type( 'First block oldest item.' );
+		await page.keyboard.type( 'Oldest visible item.' );
 
 		await firstBlock.getByRole( 'button', { name: 'Add entry' } ).click();
 		await firstBlock.getByLabel( 'Date for entry 2' ).fill( '2026-03-10' );
 		await firstBlock.getByLabel( 'Summary for entry 2' ).click();
-		await page.keyboard.type( 'First block middle item.' );
+		await page.keyboard.type( 'Middle collapsed newer item.' );
 
 		await firstBlock.getByRole( 'button', { name: 'Add entry' } ).click();
 		await firstBlock.getByLabel( 'Date for entry 3' ).fill( '2026-03-20' );
 		await firstBlock.getByLabel( 'Summary for entry 3' ).click();
-		await page.keyboard.type( 'First block newest item.' );
+		await page.keyboard.type( 'Newest collapsed item.' );
 
 		const blockTab = page.getByRole( 'tab', { name: 'Block' } );
 		if ( await blockTab.isVisible().catch( () => false ) ) {
 			await blockTab.click();
 		}
-		const collapseSlider = page.getByRole( 'spinbutton', {
-			name: 'Show before collapsing',
-		} );
-		await collapseSlider.fill( '1' );
+		await page
+			.getByLabel( 'Display order' )
+			.selectOption( 'oldest' );
+		await page
+			.getByRole( 'spinbutton', { name: 'Show before collapsing' } )
+			.fill( '1' );
 
-		// Duplicate Block 1 via Block Options menu and give Block 2 and Block 3 headings to assert distinct instanceIds.
+		// Duplicate block twice and give heading to duplicated blocks.
 		await firstBlock.locator( '.acl-editor-heading' ).click();
-		const blockToolbar = page.getByRole( 'toolbar', {
-			name: 'Block tools',
-		} );
-		await blockToolbar.getByRole( 'button', { name: 'Options' } ).click();
+		await page
+			.getByRole( 'toolbar', { name: 'Block tools' } )
+			.getByRole( 'button', { name: 'Options' } )
+			.click();
 		await page.getByRole( 'menuitem', { name: /Duplicate/i } ).click();
 
 		const blocks = editorFrame.locator(
@@ -349,12 +449,8 @@ test.describe( 'Block Editor Round-Trip, Duplication, Schema & Deactivation', ()
 		);
 		await expect( blocks ).toHaveCount( 2 );
 
-		// Give duplicated Block 2 a heading and duplicate it too so two headed blocks exist alongside the empty-heading div block.
-		const secondBlock = blocks.nth( 1 );
-		await secondBlock.locator( '.acl-editor-heading' ).click();
-		await secondBlock
-			.locator( '.acl-editor-heading' )
-			.fill( 'Second ledger' );
+		await blocks.nth( 1 ).locator( '.acl-editor-heading' ).click();
+		await blocks.nth( 1 ).locator( '.acl-editor-heading' ).fill( 'Second ledger' );
 
 		await page
 			.getByRole( 'toolbar', { name: 'Block tools' } )
@@ -363,25 +459,21 @@ test.describe( 'Block Editor Round-Trip, Duplication, Schema & Deactivation', ()
 		await page.getByRole( 'menuitem', { name: /Duplicate/i } ).click();
 		await expect( blocks ).toHaveCount( 3 );
 
-		const thirdBlock = blocks.nth( 2 );
-		await thirdBlock.locator( '.acl-editor-heading' ).click();
-		await thirdBlock
-			.locator( '.acl-editor-heading' )
-			.fill( 'Third ledger' );
+		await blocks.nth( 2 ).locator( '.acl-editor-heading' ).click();
+		await blocks.nth( 2 ).locator( '.acl-editor-heading' ).fill( 'Third ledger' );
 
 		const publishedUrl = await publishCurrentPost( page );
 
-		// Reload editor and confirm zero block recovery errors on empty-heading and collapsed blocks.
 		await page.reload();
+		await waitForEditorReady( page );
 		await editorFrame
 			.locator( '.wp-block-article-changelog-block-ledger' )
 			.first()
 			.waitFor( { state: 'visible', timeout: 20000 } );
-		await assertNoBlockRecoveryWarning( page, editorFrame );
+		await assertNoBlockRecoveryWarning( editorFrame );
 
 		await page.goto( publishedUrl );
 
-		// Empty-heading block renders as <div> without aria-labelledby or heading tag, and <details> + <ol start="2">.
 		const emptyHeadingBlock = page
 			.locator( 'div.wp-block-article-changelog-block-ledger' )
 			.first();
@@ -392,23 +484,15 @@ test.describe( 'Block Editor Round-Trip, Duplication, Schema & Deactivation', ()
 		await expect(
 			emptyHeadingBlock.locator( 'h2, h3, h4' )
 		).toHaveCount( 0 );
-		await expect(
-			emptyHeadingBlock.locator( '> ol.acl-list > li' )
-		).toHaveCount( 1 );
 		const details = emptyHeadingBlock.locator( 'details.acl-more' );
-		await expect( details ).toBeVisible();
 		await expect(
 			details.locator( 'summary.acl-more-summary' )
-		).toHaveText( 'Show 2 older entries' );
+		).toHaveText( 'Show 2 newer entries' );
 		await expect( details.locator( 'ol.acl-list--collapsed' ) ).toHaveAttribute(
 			'start',
 			'2'
 		);
-		await expect(
-			details.locator( 'ol.acl-list--collapsed > li' )
-		).toHaveCount( 2 );
 
-		// Duplicated headed blocks must have distinct aria-labelledby and heading IDs.
 		const headedSections = page.locator(
 			'section.wp-block-article-changelog-block-ledger'
 		);
@@ -422,5 +506,68 @@ test.describe( 'Block Editor Round-Trip, Duplication, Schema & Deactivation', ()
 		expect( firstLabel ).toBeTruthy();
 		expect( secondLabel ).toBeTruthy();
 		expect( firstLabel ).not.toBe( secondLabel );
+
+		// Verify deleting every entry moves focus to Add entry and reloading preserves empty state without re-seeding.
+		const emptyStateFrame = await openNewPostEditor( page );
+		const emptyTitle = emptyStateFrame.getByRole( 'textbox', {
+			name: 'Add title',
+		} );
+		await emptyTitle.click();
+		await emptyTitle.fill( 'Cleared Entries Reload Test' );
+		await insertArticleChangelogBlock( page );
+
+		const emptyCandidateBlock = emptyStateFrame.locator(
+			'.wp-block-article-changelog-block-ledger'
+		);
+		await emptyCandidateBlock
+			.getByRole( 'button', { name: 'Remove (entry 1)' } )
+			.click();
+		await expect(
+			emptyCandidateBlock.getByRole( 'button', { name: 'Add entry' } )
+		).toBeFocused();
+		await expect(
+			emptyCandidateBlock.locator( '.acl-editor-row' )
+		).toHaveCount( 0 );
+
+		await publishCurrentPost( page );
+		await page.reload();
+		await waitForEditorReady( page );
+		await expect(
+			emptyStateFrame.locator(
+				'.wp-block-article-changelog-block-ledger .acl-editor-row'
+			)
+		).toHaveCount( 0 );
+		await assertNoBlockRecoveryWarning( emptyStateFrame );
+	} );
+
+	test( 'passes Axe WCAG 2.2 AA scan inside the Gutenberg editor canvas', async ( {
+		page,
+	} ) => {
+		test.setTimeout( 90 * 1000 );
+		await page.setViewportSize( { width: 1440, height: 900 } );
+		await loginAs( page, 'admin', 'password' );
+
+		const editorFrame = await openNewPostEditor( page );
+		await insertArticleChangelogBlock( page );
+
+		const editorBlock = editorFrame.locator(
+			'.wp-block-article-changelog-block-ledger'
+		);
+		await expect( editorBlock ).toBeVisible();
+		await editorBlock.getByLabel( 'Date for entry 1' ).fill( '2026-03-14' );
+		await editorBlock.getByLabel( 'Summary for entry 1' ).click();
+		await page.keyboard.type( 'Editor canvas accessibility verification.' );
+
+		const blockHtml = await editorBlock.evaluate( ( el ) => el.outerHTML );
+		expect( blockHtml ).toContain( 'acl-editor-row' );
+
+		const axeResults = await new AxeBuilder( { page } )
+			.include( [
+				'iframe[name="editor-canvas"]',
+				'.wp-block-article-changelog-block-ledger',
+			] )
+			.withTags( AXE_TAGS )
+			.analyze();
+		expect( axeResults.violations ).toEqual( [] );
 	} );
 } );

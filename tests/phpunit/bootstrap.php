@@ -11,16 +11,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', __DIR__ . '/../../' );
 }
 
-if ( ! defined( 'ACL_VERSION' ) ) {
-	define( 'ACL_VERSION', '0.1.0' );
+if ( ! defined( 'ACLB_VERSION' ) ) {
+	define( 'ACLB_VERSION', '0.1.0' );
 }
 
-if ( ! defined( 'ACL_PLUGIN_FILE' ) ) {
-	define( 'ACL_PLUGIN_FILE', dirname( __DIR__, 2 ) . '/article-changelog-block.php' );
+if ( ! defined( 'ACLB_PLUGIN_FILE' ) ) {
+	define( 'ACLB_PLUGIN_FILE', dirname( __DIR__, 2 ) . '/article-changelog-block.php' );
 }
 
-if ( ! defined( 'ACL_PLUGIN_DIR' ) ) {
-	define( 'ACL_PLUGIN_DIR', dirname( __DIR__, 2 ) . '/' );
+if ( ! defined( 'ACLB_PLUGIN_DIR' ) ) {
+	define( 'ACLB_PLUGIN_DIR', dirname( __DIR__, 2 ) . '/' );
 }
 
 require_once dirname( __DIR__, 2 ) . '/vendor/autoload.php';
@@ -28,7 +28,7 @@ require_once dirname( __DIR__, 2 ) . '/vendor/autoload.php';
 /**
  * Minimal WordPress runtime state store for unit tests.
  */
-final class ACL_Test_State {
+final class ACLB_Test_State {
 	/** @var array<string, mixed> */
 	public static array $globals = [];
 	/** @var array<string, array<int, array<int, array{callback: callable, accepted_args: int}>>> */
@@ -47,7 +47,6 @@ final class ACL_Test_State {
 			'wp_doing_cron'         => false,
 			'is_singular'           => true,
 			'queried_object_id'     => 1,
-			'the_id'                => 1,
 			'password_required_ids' => [],
 		];
 		self::$filters    = [];
@@ -56,7 +55,7 @@ final class ACL_Test_State {
 	}
 }
 
-ACL_Test_State::reset();
+ACLB_Test_State::reset();
 
 if ( ! class_exists( 'WP_Post' ) ) {
 	class WP_Post {
@@ -70,8 +69,121 @@ if ( ! class_exists( 'WP_Post' ) ) {
 	}
 }
 
+if ( ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+	/**
+	 * Deterministic attribute-editing HTML tag processor double for unit tests.
+	 */
+	class WP_HTML_Tag_Processor {
+		private string $html;
+		/** @var array<int, array{start:int,end:int,tag:string,attrs:array<string,string>,self_closing:bool}> */
+		private array $tags = [];
+		private int $cursor = -1;
+
+		public function __construct( string $html ) {
+			$this->html = $html;
+			$this->parse_tags();
+		}
+
+		private function parse_tags(): void {
+			$this->tags = [];
+			if ( ! preg_match_all( '/<([a-zA-Z][a-zA-Z0-9:-]*)(\s[^>]*?)?(\/?)>/', $this->html, $matches, PREG_OFFSET_CAPTURE ) ) {
+				return;
+			}
+			foreach ( $matches[0] as $idx => $full_match ) {
+				$raw_tag     = $full_match[0];
+				$start       = (int) $full_match[1];
+				$end         = $start + strlen( $raw_tag );
+				$tag_name    = strtoupper( $matches[1][ $idx ][0] );
+				$attr_string = $matches[2][ $idx ][0] ?? '';
+				$self_close  = '/' === ( $matches[3][ $idx ][0] ?? '' );
+				$attrs       = [];
+				if ( '' !== $attr_string && preg_match_all( '/([a-zA-Z_:][a-zA-Z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+)))?/', $attr_string, $attr_matches, PREG_SET_ORDER ) ) {
+					foreach ( $attr_matches as $am ) {
+						$name           = strtolower( $am[1] );
+						$val            = $am[2] ?? ( $am[3] ?? ( $am[4] ?? '' ) );
+						$attrs[ $name ] = html_entity_decode( $val, ENT_QUOTES, 'UTF-8' );
+					}
+				}
+				$this->tags[] = [
+					'start'        => $start,
+					'end'          => $end,
+					'tag'          => $tag_name,
+					'attrs'        => $attrs,
+					'self_closing' => $self_close,
+				];
+			}
+		}
+
+		/**
+		 * @param array<string, string>|string|null $query
+		 */
+		public function next_tag( $query = null ): bool {
+			$target_tag   = null;
+			$target_class = null;
+			if ( is_string( $query ) ) {
+				$target_tag = strtoupper( $query );
+			} elseif ( is_array( $query ) ) {
+				if ( isset( $query['tag_name'] ) ) {
+					$target_tag = strtoupper( (string) $query['tag_name'] );
+				}
+				if ( isset( $query['class_name'] ) ) {
+					$target_class = (string) $query['class_name'];
+				}
+			}
+
+			$count = count( $this->tags );
+			for ( $i = $this->cursor + 1; $i < $count; $i++ ) {
+				$entry = $this->tags[ $i ];
+				if ( null !== $target_tag && $entry['tag'] !== $target_tag ) {
+					continue;
+				}
+				if ( null !== $target_class ) {
+					$classes = preg_split( '/\s+/', trim( $entry['attrs']['class'] ?? '' ) ) ?: [];
+					if ( ! in_array( $target_class, $classes, true ) ) {
+						continue;
+					}
+				}
+				$this->cursor = $i;
+				return true;
+			}
+			return false;
+		}
+
+		public function get_tag(): ?string {
+			return $this->tags[ $this->cursor ]['tag'] ?? null;
+		}
+
+		public function get_attribute( string $name ): ?string {
+			$key = strtolower( $name );
+			return $this->tags[ $this->cursor ]['attrs'][ $key ] ?? null;
+		}
+
+		public function set_attribute( string $name, string $value ): bool {
+			if ( ! isset( $this->tags[ $this->cursor ] ) ) {
+				return false;
+			}
+			$this->tags[ $this->cursor ]['attrs'][ strtolower( $name ) ] = $value;
+			return true;
+		}
+
+		public function get_updated_html(): string {
+			$result = $this->html;
+			for ( $i = count( $this->tags ) - 1; $i >= 0; $i-- ) {
+				$entry     = $this->tags[ $i ];
+				$attr_html = '';
+				foreach ( $entry['attrs'] as $k => $v ) {
+					$attr_html .= ' ' . $k . '="' . htmlspecialchars( $v, ENT_QUOTES, 'UTF-8' ) . '"';
+				}
+				$replacement = '<' . strtolower( $entry['tag'] ) . $attr_html . ( $entry['self_closing'] ? ' /' : '' ) . '>';
+				$result      = substr_replace( $result, $replacement, $entry['start'], $entry['end'] - $entry['start'] );
+			}
+			return $result;
+		}
+	}
+}
+
 function add_filter( string $hook_name, callable $callback, int $priority = 10, int $accepted_args = 1 ): bool {
-	ACL_Test_State::$filters[ $hook_name ][ $priority ][] = [
+	ACLB_Test_State::$filters[ $hook_name ][ $priority ][] = [
 		'callback'      => $callback,
 		'accepted_args' => $accepted_args,
 	];
@@ -83,11 +195,11 @@ function add_action( string $hook_name, callable $callback, int $priority = 10, 
 }
 
 function apply_filters( string $hook_name, mixed $value, mixed ...$args ): mixed {
-	if ( empty( ACL_Test_State::$filters[ $hook_name ] ) ) {
+	if ( empty( ACLB_Test_State::$filters[ $hook_name ] ) ) {
 		return $value;
 	}
-	ksort( ACL_Test_State::$filters[ $hook_name ] );
-	foreach ( ACL_Test_State::$filters[ $hook_name ] as $callbacks ) {
+	ksort( ACLB_Test_State::$filters[ $hook_name ] );
+	foreach ( ACLB_Test_State::$filters[ $hook_name ] as $callbacks ) {
 		foreach ( $callbacks as $entry ) {
 			$pass  = array_merge( [ $value ], $args );
 			$pass  = array_slice( $pass, 0, $entry['accepted_args'] );
@@ -95,23 +207,6 @@ function apply_filters( string $hook_name, mixed $value, mixed ...$args ): mixed
 		}
 	}
 	return $value;
-}
-
-function do_action( string $hook_name, mixed ...$args ): void {
-	if ( empty( ACL_Test_State::$filters[ $hook_name ] ) ) {
-		return;
-	}
-	ksort( ACL_Test_State::$filters[ $hook_name ] );
-	foreach ( ACL_Test_State::$filters[ $hook_name ] as $callbacks ) {
-		foreach ( $callbacks as $entry ) {
-			$pass = array_slice( $args, 0, $entry['accepted_args'] );
-			call_user_func_array( $entry['callback'], $pass );
-		}
-	}
-}
-
-function absint( mixed $maybeint ): int {
-	return abs( (int) $maybeint );
 }
 
 function wp_json_encode( mixed $data, int $flags = 0, int $depth = 512 ): string|false {
@@ -128,49 +223,45 @@ function wp_strip_all_tags( string $text, bool $remove_breaks = false ): string 
 }
 
 function is_admin(): bool {
-	return (bool) ( ACL_Test_State::$globals['is_admin'] ?? false );
+	return (bool) ( ACLB_Test_State::$globals['is_admin'] ?? false );
 }
 
 function is_feed(): bool {
-	return (bool) ( ACL_Test_State::$globals['is_feed'] ?? false );
+	return (bool) ( ACLB_Test_State::$globals['is_feed'] ?? false );
 }
 
 function is_embed(): bool {
-	return (bool) ( ACL_Test_State::$globals['is_embed'] ?? false );
+	return (bool) ( ACLB_Test_State::$globals['is_embed'] ?? false );
 }
 
 function wp_doing_ajax(): bool {
-	return (bool) ( ACL_Test_State::$globals['wp_doing_ajax'] ?? false );
+	return (bool) ( ACLB_Test_State::$globals['wp_doing_ajax'] ?? false );
 }
 
 function wp_doing_cron(): bool {
-	return (bool) ( ACL_Test_State::$globals['wp_doing_cron'] ?? false );
+	return (bool) ( ACLB_Test_State::$globals['wp_doing_cron'] ?? false );
 }
 
 function is_singular(): bool {
-	return (bool) ( ACL_Test_State::$globals['is_singular'] ?? false );
+	return (bool) ( ACLB_Test_State::$globals['is_singular'] ?? false );
 }
 
 function get_queried_object_id(): int {
-	return (int) ( ACL_Test_State::$globals['queried_object_id'] ?? 0 );
-}
-
-function get_the_ID(): int|false {
-	return (int) ( ACL_Test_State::$globals['the_id'] ?? 0 );
+	return (int) ( ACLB_Test_State::$globals['queried_object_id'] ?? 0 );
 }
 
 function post_password_required( int|WP_Post|null $post = null ): bool {
 	$id = $post instanceof WP_Post ? $post->ID : (int) $post;
-	return in_array( $id, ACL_Test_State::$globals['password_required_ids'] ?? [], true );
+	return in_array( $id, ACLB_Test_State::$globals['password_required_ids'] ?? [], true );
 }
 
 function get_post( int $post_id ): ?WP_Post {
-	return ACL_Test_State::$posts[ $post_id ] ?? null;
+	return ACLB_Test_State::$posts[ $post_id ] ?? null;
 }
 
 function get_permalink( int $post_id ): string|false {
-	if ( isset( ACL_Test_State::$permalinks[ $post_id ] ) ) {
-		return ACL_Test_State::$permalinks[ $post_id ];
+	if ( isset( ACLB_Test_State::$permalinks[ $post_id ] ) ) {
+		return ACLB_Test_State::$permalinks[ $post_id ];
 	}
 	return 'https://example.org/post-' . $post_id . '/';
 }

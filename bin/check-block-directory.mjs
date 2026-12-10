@@ -59,16 +59,77 @@ function walkFiles( dir, baseRoot ) {
 }
 
 /**
- * Strips PHP comments while preserving string literals for static call checks.
+ * Strips PHP comments outside quoted strings using a single-pass scanner
+ * so `#section` or `//` inside string literals stays intact.
  *
  * @param {string} source Raw PHP source code.
  * @return {string} PHP source without comments.
  */
 function stripPhpComments( source ) {
-	return source
-		.replace( /\/\*[\s\S]*?\*\//g, '' )
-		.replace( /(^|[^:\\])\/\/.*$/gm, '$1' )
-		.replace( /(^|\s)#.*$/gm, '$1' );
+	let out = '';
+	let i = 0;
+	const len = source.length;
+	let quote = '';
+	let escaped = false;
+
+	while ( i < len ) {
+		const ch = source[ i ];
+		const next = source[ i + 1 ] || '';
+
+		if ( quote ) {
+			out += ch;
+			if ( escaped ) {
+				escaped = false;
+			} else if ( ch === '\\' ) {
+				escaped = true;
+			} else if ( ch === quote ) {
+				quote = '';
+			}
+			i++;
+			continue;
+		}
+
+		if ( ch === "'" || ch === '"' ) {
+			quote = ch;
+			out += ch;
+			i++;
+			continue;
+		}
+
+		if ( ch === '/' && next === '*' ) {
+			const end = source.indexOf( '*/', i + 2 );
+			i = end === -1 ? len : end + 2;
+			out += ' ';
+			continue;
+		}
+
+		if ( ( ch === '/' && next === '/' ) || ch === '#' ) {
+			const nl = source.indexOf( '\n', i );
+			i = nl === -1 ? len : nl;
+			continue;
+		}
+
+		out += ch;
+		i++;
+	}
+
+	return out;
+}
+
+/**
+ * Extracts a WordPress header value from plugin PHP or readme.txt text.
+ *
+ * @param {string} text  Header file contents.
+ * @param {string} field Header field label.
+ * @return {string} Trimmed field value or empty string.
+ */
+function extractHeader( text, field ) {
+	const escaped = field.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
+	const match = new RegExp(
+		`^\\s*(?:\\*\\s*)?${ escaped }:\\s*(.+)$`,
+		'im'
+	).exec( text );
+	return match ? match[ 1 ].trim() : '';
 }
 
 /**
@@ -126,15 +187,16 @@ function main() {
 			);
 		}
 
-		// 2. Validate readme.txt (`block` tag and `== Source Code ==`).
+		// 2. Validate readme.txt (`block` tag, `== Source Code ==`, and header parity).
 		const readmePath = path.join( stageDir, 'readme.txt' );
+		const mainPluginPath = path.join( stageDir, `${ slug }.php` );
 		if ( ! fs.existsSync( readmePath ) ) {
 			failures.push( 'Missing readme.txt in staged package.' );
 		} else {
 			const readme = fs.readFileSync( readmePath, 'utf8' );
-			const tagsMatch = /^Tags:\s*(.+)$/im.exec( readme );
-			const tags = tagsMatch
-				? tagsMatch[ 1 ]
+			const tagsRaw = extractHeader( readme, 'Tags' );
+			const tags = tagsRaw
+				? tagsRaw
 						.split( ',' )
 						.map( ( tag ) => tag.trim().toLowerCase() )
 				: [];
@@ -149,9 +211,28 @@ function main() {
 					'readme.txt must include an `== Source Code ==` section.'
 				);
 			}
+
+			if ( fs.existsSync( mainPluginPath ) ) {
+				const mainSrc = fs.readFileSync( mainPluginPath, 'utf8' );
+				const pairs = [
+					[ 'Version', 'Stable tag' ],
+					[ 'Requires at least', 'Requires at least' ],
+					[ 'Tested up to', 'Tested up to' ],
+					[ 'Requires PHP', 'Requires PHP' ],
+				];
+				for ( const [ phpField, readmeField ] of pairs ) {
+					const a = extractHeader( mainSrc, phpField );
+					const b = extractHeader( readme, readmeField );
+					if ( ! a || a !== b ) {
+						failures.push(
+							`Header mismatch between ${ slug }.php (${ phpField }="${ a }") and readme.txt (${ readmeField }="${ b }").`
+						);
+					}
+				}
+			}
 		}
 
-		// 3. Validate exactly one block.json at build/block.json.
+		// 3. Validate exactly one block.json at build/block.json and parity with src/block.json.
 		const blockJsonFiles = files.filter(
 			( rel ) => path.basename( rel ) === 'block.json'
 		);
@@ -167,11 +248,23 @@ function main() {
 		}
 
 		const blockJsonPath = path.join( stageDir, 'build/block.json' );
+		const srcBlockJsonPath = path.join( repoRoot, 'src/block.json' );
 		if ( fs.existsSync( blockJsonPath ) ) {
-			const metadata = JSON.parse(
-				fs.readFileSync( blockJsonPath, 'utf8' )
-			);
+			const rawBuild = fs.readFileSync( blockJsonPath, 'utf8' );
+			const metadata = JSON.parse( rawBuild );
 			const blockDir = path.dirname( blockJsonPath );
+
+			if ( fs.existsSync( srcBlockJsonPath ) ) {
+				const rawSrc = fs.readFileSync( srcBlockJsonPath, 'utf8' );
+				if (
+					JSON.stringify( metadata ) !==
+					JSON.stringify( JSON.parse( rawSrc ) )
+				) {
+					failures.push(
+						'build/block.json differs from src/block.json.'
+					);
+				}
+			}
 
 			if ( metadata.apiVersion !== 3 ) {
 				failures.push(
