@@ -6,7 +6,7 @@
 - Slug: `article-changelog-block`
 - Block name: `article-changelog-block/ledger`
 - Text domain: `article-changelog-block`
-- Prefixes: `acl_` (functions, hooks, handles), `ACL_` (constants), `--acl-` (CSS custom properties), `acl-` (CSS classes and DOM IDs)
+- Prefixes: `aclb_` (functions, hooks, handles), `ACLB_` (constants), `--acl-` (CSS custom properties), `acl-` (CSS classes and DOM IDs)
 - Namespace: `ArticleChangelogBlock`
 - Min WP: `6.7` | Tested up to: `7.2` | Min PHP: `8.2`
 - License: `GPL-2.0-or-later`

@@ -1,0 +1,62 @@
+# Article Changelog Block
+
+Standalone WordPress Block Directory plugin (`article-changelog-block/ledger`) for publishing dated article corrections, updates, clarifications, and additions as accessible static HTML.
+
+## Features
+
+- **Zero lock-in static HTML:** `save.js` serializes semantic `<section>`/`<div>` landmarks, `h2`–`h4` headings, `<ol>` lists, `<time class="dt-updated">` timestamps, and native `<details>` disclosures into `post_content`. Deactivating the plugin preserves every revision entry in readable HTML.
+- **On-canvas block editor:** Authors edit the heading (`H2`–`H4`), entry dates, kinds (`Correction`, `Update`, `Clarification`, `Addition`), optional `#section-anchor` links, and rich-text summaries in stable authoring order while frontend rendering sorts chronologically (`Newest first` or `Oldest first`).
+- **Accessible by default:** Meets WCAG 2.2 Level AA across light themes, dark mode, Arabic RTL, `390px` mobile viewports, `forced-colors: active`, and `prefers-reduced-motion: reduce`, with `>= 12px` metadata sizing and `>= 44px` (`2.75rem`) disclosure targets.
+- **Print-ready disclosures:** A dependency-free `view.js` script opens closed `<details class="acl-more">` panels on `beforeprint` and restores only print-opened panels on `afterprint`.
+- **Opt-in Schema.org `CorrectionComment`:** Disabled by default (`emitSchema: false`). When enabled on unlocked singular views, emits `CorrectionComment` nodes through Yoast SEO's `wpseo_schema_article` filter or a standalone JSON-LD script in `wp_footer`.
+- **Block Directory footprint:** Single top-level `apiVersion: 3` block, zero `wp-admin` settings screens, zero external requests, and under 10 KB of shipped PHP.
+
+## Try in WordPress Playground
+
+Run the local demo fixtures (`/changelog-demo/`, `/changelog-collapsed-demo/`, `/changelog-rtl-demo/`, `/changelog-schema-demo/`) with `@wp-playground/cli`:
+
+```bash
+npx wp-playground-cli server \
+  --mount-before-install="$PWD:/wordpress/wp-content/plugins/article-changelog-block" \
+  --blueprint=./tests/e2e/fixtures/e2e-blueprint.json
+```
+
+Remote GitHub previews use [blueprint.json](blueprint.json).
+
+## Development and testing
+
+Requirements: PHP `8.2+`, Composer, Node.js `22+`, npm.
+
+```bash
+npm install
+composer install
+npm run build
+```
+
+Run checks:
+
+```bash
+npm run lint:js
+npm run lint:css
+npm run test:unit
+npm run check:block-dir
+composer phpcs
+composer phpstan
+composer test
+npm run test:e2e
+```
+
+Build a clean WordPress.org distribution archive:
+
+```bash
+npm run plugin-zip
+```
+
+## Documentation
+
+- [Accessibility (WCAG 2.2 AA)](docs/accessibility.md)
+- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+## License
+
+Licensed under the [GPL-2.0-or-later](LICENSE) license.

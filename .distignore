@@ -1,0 +1,64 @@
+# Distribution ignore rules for plugin ZIP archives and WordPress.org SVN
+/.git
+/.github
+.gitattributes
+.gitignore
+.distignore
+/.claude
+/node_modules
+/vendor
+/.vscode
+/.idea
+*.swp
+*.swo
+*~
+
+# Tests, sources, scripts, and fixtures
+/src
+/tests
+/bin
+/phpunit.xml
+/phpunit.xml.dist
+/playwright.config.js
+/.phpunit.cache
+/.phpunit.result.cache
+/test-results
+/playwright-report
+
+# Build and lint configuration
+/package.json
+/package-lock.json
+/composer.json
+/composer.lock
+/webpack.config.js
+/eslint.config.cjs
+/.stylelintrc.json
+/phpcs.xml
+/phpcs.xml.dist
+/phpstan.neon
+/phpstan.neon.dist
+/AGENTS.md
+/CLAUDE.md
+
+# Documentation, demos, blueprints, and WordPress.org assets
+/docs
+/examples
+/blueprint.json
+*.md
+/README.md
+/CHANGELOG.md
+/CONTRIBUTING.md
+/SECURITY.md
+/.wordpress-org
+
+# Archives and logs
+*.zip
+/dist
+*.log
+npm-debug.log*
+/tmp
+/temp
+.DS_Store
+Thumbs.db
+.env
+.env.*
