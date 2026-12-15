@@ -598,3 +598,103 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 		expect( axeResults.violations ).toEqual( [] );
 	} );
 } );
+
+test( 'offers an approved changelog only for substantive published edits', async ( {
+	page,
+} ) => {
+	await page.setViewportSize( { width: 1440, height: 900 } );
+	await loginAs( page, 'admin', 'password' );
+	await openNewPostEditor( page );
+	const panel = page.getByRole( 'button', {
+		name: 'Trail Edits',
+		exact: true,
+	} );
+	const openPanel = async () => {
+		if ( ! ( await panel.isVisible() ) ) {
+			await page.evaluate( () =>
+				wp.data
+					.dispatch( 'core/edit-post' )
+					.openGeneralSidebar( 'edit-post/document' )
+			);
+		}
+		await expect( panel ).toBeVisible();
+		if ( ( await panel.getAttribute( 'aria-expanded' ) ) !== 'true' ) {
+			await panel.click();
+		}
+	};
+	const edit = async ( content ) =>
+		page.evaluate( ( text ) => {
+			const editor = wp.data.select( 'core/block-editor' );
+			wp.data
+				.dispatch( 'core/block-editor' )
+				.updateBlockAttributes( editor.getBlocks()[ 0 ].clientId, {
+					content: text,
+				} );
+		}, content );
+	await page.evaluate( () => {
+		wp.data
+			.dispatch( 'core/editor' )
+			.editPost( { title: 'Changelog approval test' } );
+		wp.data
+			.dispatch( 'core/block-editor' )
+			.resetBlocks( [
+				wp.blocks.createBlock( 'core/paragraph', {
+					content: 'First version.',
+				} ),
+			] );
+	} );
+	await openPanel();
+	await page.getByLabel( 'Track this post' ).selectOption( 'true' );
+	const summary = page.getByLabel( 'What changed?' );
+	await expect( summary ).toHaveCount( 0 );
+	await page.evaluate( async () => {
+		wp.data.dispatch( 'core/editor' ).editPost( { status: 'publish' } );
+		await wp.data.dispatch( 'core/editor' ).savePost();
+	} );
+	await expect
+		.poll( () =>
+			page.evaluate( () =>
+				wp.data
+					.select( 'core/editor' )
+					.getCurrentPostAttribute( 'status' )
+			)
+		)
+		.toBe( 'publish' );
+	await edit( 'Updated version.' );
+	await expect( summary ).toBeVisible();
+	await edit( '<strong>First</strong> version.' );
+	await expect( summary ).toHaveCount( 0 );
+	await edit( 'Updated version.' );
+	await expect( summary ).toBeVisible();
+	const maintenance = page.getByLabel( 'This is a maintenance edit' );
+	await maintenance.check();
+	await expect( summary ).toHaveCount( 0 );
+	await maintenance.uncheck();
+	await summary.fill( 'Clarified <wording> & context.' );
+	await page.getByLabel( 'Change type' ).selectOption( 'clarification' );
+	await page.getByText( 'Approve and append entry', { exact: true } ).click();
+	await expect( summary ).toHaveCount( 0 );
+	await page.evaluate( async () => {
+		await wp.data.dispatch( 'core/editor' ).savePost();
+	} );
+	await page.reload();
+	await waitForEditorReady( page );
+	await openPanel();
+	await expect( page.getByLabel( 'Track this post' ) ).toHaveValue( 'true' );
+	await edit( 'Final version.' );
+	await summary.fill( 'Added a source.' );
+	await page.getByText( 'Approve and append entry', { exact: true } ).click();
+	await expect
+		.poll( () =>
+			page.evaluate( () =>
+				wp.data
+					.select( 'core/block-editor' )
+					.getBlocks()
+					.filter(
+						( b ) => b.name === 'article-changelog-block/ledger'
+					)
+					.map( ( b ) => b.attributes.entries.map( ( e ) => e.kind ) )
+			)
+		)
+		.toEqual( [ [ 'update', 'clarification' ] ] );
+} );

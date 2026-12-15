@@ -6,8 +6,12 @@
 		'wp-blocks',
 		'wp-components',
 		'wp-data',
+		'wp-date',
+		'wp-editor',
 		'wp-element',
-		'wp-i18n'
+		'wp-escape-html',
+		'wp-i18n',
+		'wp-plugins'
 	),
-	'version' => '88c8765ccf65f323ac75'
+	'version' => '5d4a852b03ca2e069183'
 );

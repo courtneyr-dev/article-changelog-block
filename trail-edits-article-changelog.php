@@ -3,7 +3,7 @@
  * Plugin Name:       Trail Edits – Article Changelog
  * Plugin URI:        https://github.com/courtneyr-dev/article-changelog-block
  * Description:       Standalone WordPress Block Directory plugin for dated article changelogs, corrections, and clarifications with accessible static HTML.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.7
  * Requires PHP:      8.2
  * Author:            Courtney Robertson

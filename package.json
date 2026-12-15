@@ -1,6 +1,6 @@
 {
   "name": "trail-edits-article-changelog",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Standalone WordPress Block Directory plugin for dated article changelogs, corrections, and clarifications with accessible static HTML.",
   "author": "Courtney Robertson",
   "license": "GPL-2.0-or-later",
