@@ -3,7 +3,7 @@ Contributors: courane01
 Tags: block, changelog, corrections, editorial, accessibility
 Requires at least: 6.7
 Tested up to: 7.2
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 Requires PHP: 8.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -24,6 +24,16 @@ Every changelog entry serializes directly into static semantic HTML (`<section>`
 * **Accessibility and reading direction.** The block adapts to light and dark themes, right-to-left layouts, forced colors, and reduced motion. It expands hidden entries for printing.
 * **Optional Schema.org CorrectionComment JSON-LD** — Opt in on a block in the article body to output `CorrectionComment` metadata via Yoast SEO (`wpseo_schema_article`) or a standalone `wp_footer` JSON-LD script on unlocked singular views.
 * **Zero admin bloat** — Adds no `wp-admin` menus, settings pages, custom database tables, or external requests.
+
+= Track changes after publication =
+
+In the Post sidebar, open Trail Edits. Select a series, category or tag assigned to the post, or choose Always for one post. Choose Never to exclude a post. WordPress stores these choices in your account preferences. Tracking starts off and applies to posts in the block editor.
+
+After publication, Trail Edits compares the saved title and body with your edits. It checks text, links, media sources and alternative text. It ignores formatting-only edits and changes inside Trail Imprint and Article Changelog blocks. Select This is a maintenance edit to dismiss the prompt for this edit.
+
+Choose a change type, describe the change, select Approve and append entry, then save the post. The first approved entry creates a changelog before Footnotes or at the end. Later entries use the existing top-level changelog. If you have several changelogs or a nested one, edit the intended block directly.
+
+The prompt is optional. Saving without an entry starts a new comparison from the saved post. Trail Edits never reconstructs past changes from timestamps. Manually inserted blocks still display any complete entries you provide.
 
 = Track documentation changes =
 
@@ -78,10 +88,13 @@ Unminified JavaScript, CSS, and build configuration (`src/`, `package.json`) alo
 
 Build compiled assets locally with `@wordpress/scripts`:
 
-    git checkout 5539fd5fc5cfae50532481d26fb010e5d4fa8a0e
+    git checkout 8fa5d584e3a5a20e5d2daced9fbf8465ed88fe75
     npm ci && npm run build
 
 == Changelog ==
+
+= 0.2.0 =
+* Added optional post-publication prompts for posts and selected taxonomy terms, author approval and a maintenance option.
 
 = 0.1.0 =
 * Feature: Added standalone `article-changelog-block/ledger` block (`apiVersion: 3`) with static semantic HTML serialization (`save.js`).

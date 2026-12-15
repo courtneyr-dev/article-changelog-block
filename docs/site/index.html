@@ -9,13 +9,17 @@ body{margin:0 auto;padding:1rem 5vw 4rem;max-width:60rem;color:var(--ink);backgr
 h1,h2,h3{line-height:1.16;text-wrap:balance}h1{font-size:clamp(2.2rem,6vw,4.6rem);margin:.6em 0 .3em}h2{font-size:1.8rem;border-top:1px solid var(--rule);padding-top:1.3rem;margin-top:2.5rem}
 p,li{max-width:70ch}nav{display:flex;gap:.45rem 1.25rem;flex-wrap:wrap}a{color:var(--link);text-underline-offset:.2em}nav a{padding:.3em 0}a:focus-visible{outline:3px solid;outline-offset:4px}figure{margin:1.5rem 0}img{display:block;max-width:100%;height:auto}figcaption,small,nav{font:1rem/1.6 Verdana,sans-serif}figcaption{margin-top:.5rem}li+li{margin-top:.5em}
 </style>
-<header><small>WordPress author guide · Candidate preview · 0.1.0</small>
+<header><small>WordPress author guide · Candidate preview · 0.2.0</small>
 <h1>Trail Edits – Article Changelog</h1>
 <p>Show readers what changed in an article, when you changed it and where to find the correction.</p>
-<nav aria-label="Guide"><a href="#install">Install</a><a href="#first">First correction</a><a href="#display">Display</a><a href="#access">Accessibility</a><a href="#help">Troubleshooting</a><a href="#maintain">Maintenance</a></nav></header>
+<nav aria-label="Guide"><a href="#install">Install</a><a href="#tracking">Tracking</a><a href="#first">First correction</a><a href="#display">Display</a><a href="#access">Accessibility</a><a href="#help">Troubleshooting</a><a href="#maintain">Maintenance</a></nav></header>
 <main><h2 id="install">Install the review package</h2>
 <p>Use WordPress 6.7 or later, PHP 8.2 or later and the block editor. If you use the earlier Article Changelog Block preview, back up the site and deactivate that plugin first. Install Trail Edits – Article Changelog, then check an existing article. To roll back, deactivate Trail Edits and reactivate the earlier package. Search for <strong>Article Changelog</strong> in the editor.</p>
 <ol><li>On a test site, open Plugins, then Add New Plugin and Upload Plugin.</li><li>Choose <code>trail-edits-article-changelog.zip</code>, select Install Now and activate it. A repository source archive can have a different folder layout.</li><li>Open a draft in the block editor. Use a post for one article’s history. A shared template can repeat its entries across multiple articles.</li></ol>
+<h2 id="tracking">Track a series after publication</h2>
+<p>Open a post in the block editor and expand Trail Edits in the Post sidebar. Turn on an assigned series, category or tag. Your account remembers the choice for other posts with that term. Use Always or Never to override it for this post. Select each season you want to track.</p>
+<p>The first publication has no automatic changelog. After a wording, link, image or title change, choose the change type and describe what changed. Select Approve and append entry, then save. The first entry goes before Footnotes or at the end. Later entries use the same changelog. For multiple or nested changelogs, edit the intended block directly.</p>
+<p>Formatting and edits inside Trail Imprint or the changelog don’t prompt you. For a migration, choose This is a maintenance edit. Saving without an entry resets the comparison. The editor doesn’t infer historical changes or monitor imports, REST writes or other authors’ edits.</p>
 <h2 id="first">Publish your first correction</h2>
 <p>Suppose a trail guide lists a route as 8 miles. After checking the map, you change the distance to 6 miles. Record that change below the article so readers can see both the correction and the date (1).</p>
 <figure><a href="images/screenshot-1.png"><img src="images/screenshot-1.png" width="1044" height="585" alt="Published changelog showing dated entries and links to the sections they describe."></a><figcaption>(1) Readers can follow a section link from a dated entry. Open the image for the full-size example.</figcaption></figure>
