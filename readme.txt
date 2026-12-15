@@ -25,6 +25,10 @@ Every changelog entry serializes directly into static semantic HTML (`<section>`
 * **Optional Schema.org CorrectionComment JSON-LD** — Opt in per block to output `CorrectionComment` metadata via Yoast SEO (`wpseo_schema_article`) or a standalone `wp_footer` JSON-LD script on unlocked singular views.
 * **Zero admin bloat** — Adds no `wp-admin` menus, settings pages, custom database tables, or external requests.
 
+= Track documentation changes =
+
+For a WordPress.org Docs article about the Image block, add a dated entry when the alt text instructions change. Name the contributor in the summary and link to the revised section. Use a separate entry for the next change. A changelog tells readers what changed. A review note can identify who tested the steps and which WordPress version they used.
+
 == Privacy ==
 
 Trail Edits makes zero external network requests, stores no cookies or `localStorage` data, and exposes no custom REST API endpoints.
