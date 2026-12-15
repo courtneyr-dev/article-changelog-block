@@ -40,7 +40,7 @@ async function waitForEditorReady( page ) {
 	return page.frameLocator( 'iframe[name="editor-canvas"]' );
 }
 
-async function insertArticleChangelogBlock( page ) {
+async function insertArticleChangelogBlock( page, useKeyboard = false ) {
 	const inserterButton = page.locator(
 		'button.editor-document-tools__inserter-toggle'
 	);
@@ -54,7 +54,17 @@ async function insertArticleChangelogBlock( page ) {
 	const blockOption = page
 		.locator( '.block-editor-inserter__menu' )
 		.getByRole( 'option', { name: 'Article Changelog' } );
-	await blockOption.click();
+	if ( useKeyboard ) {
+		await blockOption.focus();
+		await blockOption.press( 'Enter' );
+	} else {
+		await blockOption.click();
+	}
+	await expect(
+		page
+			.frameLocator( 'iframe[name="editor-canvas"]' )
+			.locator( '.wp-block-article-changelog-block-ledger .acl-editor-heading' )
+	).toBeVisible( { timeout: 15000 } );
 
 	if ( ( await inserterButton.getAttribute( 'aria-pressed' ) ) === 'true' ) {
 		await inserterButton.click();
@@ -404,7 +414,7 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 		await titleBox.click();
 		await titleBox.fill( 'Duplication Oldest Collapse Empty Test' );
 
-		await insertArticleChangelogBlock( page );
+		await insertArticleChangelogBlock( page, true );
 		const firstBlock = editorFrame
 			.locator( '.wp-block-article-changelog-block-ledger' )
 			.first();
