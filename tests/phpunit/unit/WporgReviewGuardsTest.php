@@ -18,7 +18,7 @@ final class WporgReviewGuardsTest extends TestCase {
 	 */
 	private function get_shipped_php_files(): array {
 		$root  = dirname( __DIR__, 3 );
-		$files = [ $root . '/article-changelog-block.php' ];
+		$files = [ $root . '/trail-edits-article-changelog.php' ];
 		foreach ( glob( $root . '/includes/*.php' ) ?: [] as $file ) {
 			$files[] = $file;
 		}
@@ -140,7 +140,7 @@ final class WporgReviewGuardsTest extends TestCase {
 	public function test_readme_declares_block_tag_source_code_and_matching_headers(): void {
 		$root     = dirname( __DIR__, 3 );
 		$readme   = (string) file_get_contents( $root . '/readme.txt' );
-		$main_php = (string) file_get_contents( $root . '/article-changelog-block.php' );
+		$main_php = (string) file_get_contents( $root . '/trail-edits-article-changelog.php' );
 
 		$this->assertMatchesRegularExpression( '/^Tags:.*\bblock\b/im', $readme );
 		$this->assertMatchesRegularExpression( '/^== Source [Cc]ode ==$/m', $readme );
@@ -164,7 +164,7 @@ final class WporgReviewGuardsTest extends TestCase {
 		$install_step  = $steps[0] ?? [];
 		$target_folder = $install_step['options']['targetFolderName'] ?? null;
 
-		$this->assertSame( 'article-changelog-block', $target_folder );
+		$this->assertSame( 'trail-edits-article-changelog', $target_folder );
 
 		$seed_php = (string) file_get_contents( $root . '/examples/seed-demo.php' );
 		$this->assertStringContainsString( 'serialize_block_attributes', $seed_php );

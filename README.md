@@ -1,12 +1,14 @@
-# Article Changelog Block
+# Trail Edits – Article Changelog
 
 Standalone WordPress Block Directory plugin (`article-changelog-block/ledger`) for publishing dated article corrections, updates, clarifications, and additions as accessible static HTML.
+
+When both plugins are active, Article Changelog Block handles existing blocks. Deactivate Article Changelog Block to switch to Trail Edits. You don’t need to edit saved posts.
 
 ## Features
 
 - **Zero lock-in static HTML:** `save.js` serializes semantic `<section>`/`<div>` landmarks, `h2`–`h4` headings, `<ol>` lists, `<time class="dt-updated">` timestamps, and native `<details>` disclosures into `post_content`. Deactivating the plugin preserves every revision entry in readable HTML.
 - **On-canvas block editor:** Authors edit the heading (`H2`–`H4`), entry dates, kinds (`Correction`, `Update`, `Clarification`, `Addition`), optional `#section-anchor` links, and rich-text summaries in stable authoring order while frontend rendering sorts chronologically (`Newest first` or `Oldest first`).
-- **Accessible by default:** Meets WCAG 2.2 Level AA across light themes, dark mode, Arabic RTL, `390px` mobile viewports, `forced-colors: active`, and `prefers-reduced-motion: reduce`, with `>= 12px` metadata sizing and `>= 44px` (`2.75rem`) disclosure targets.
+- **Accessibility features:** Native disclosures, visible keyboard focus, right-to-left layouts and support for forced colors and reduced motion.
 - **Print-ready disclosures:** A dependency-free `view.js` script opens closed `<details class="acl-more">` panels on `beforeprint` and restores only print-opened panels on `afterprint`.
 - **Opt-in Schema.org `CorrectionComment`:** Disabled by default (`emitSchema: false`). When enabled on unlocked singular views, emits `CorrectionComment` nodes through Yoast SEO's `wpseo_schema_article` filter or a standalone JSON-LD script in `wp_footer`.
 - **Block Directory footprint:** Single top-level `apiVersion: 3` block, zero `wp-admin` settings screens, zero external requests, and under 10 KB of shipped PHP.
@@ -17,7 +19,7 @@ Run the local demo fixtures (`/changelog-demo/`, `/changelog-collapsed-demo/`, `
 
 ```bash
 npx wp-playground-cli server \
-  --mount-before-install="$PWD:/wordpress/wp-content/plugins/article-changelog-block" \
+  --mount-before-install="$PWD:/wordpress/wp-content/plugins/trail-edits-article-changelog" \
   --blueprint=./tests/e2e/fixtures/e2e-blueprint.json
 ```
 
@@ -53,6 +55,8 @@ npm run plugin-zip
 ```
 
 ## Documentation
+
+- [Illustrated author guide source](docs/site/index.html)
 
 - [Accessibility (WCAG 2.2 AA)](docs/accessibility.md)
 - [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

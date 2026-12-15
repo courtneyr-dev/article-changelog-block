@@ -148,7 +148,7 @@ function resolveAssetRef( blockDir, ref ) {
  * Verifies a staged .distignore copy against WordPress.org Block Directory checks.
  */
 function main() {
-	const slug = 'article-changelog-block';
+	const slug = 'trail-edits-article-changelog';
 	const scriptDir = path.dirname( fileURLToPath( import.meta.url ) );
 	const repoRoot = path.resolve( scriptDir, '..' );
 	const distignorePath = path.join( repoRoot, '.distignore' );

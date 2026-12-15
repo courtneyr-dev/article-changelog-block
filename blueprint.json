@@ -1,9 +1,9 @@
 {
 	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
 	"meta": {
-		"title": "Article Changelog Block Demo",
+		"title": "Trail Edits – Article Changelog Demo",
 		"author": "Courtney Robertson",
-		"description": "Try Article Changelog Block with sample articles showing dated corrections, collapsible history, RTL layout, and opt-in Schema.org CorrectionComment output."
+		"description": "Try Trail Edits – Article Changelog with sample articles showing dated corrections, collapsible history, RTL layout, and opt-in Schema.org CorrectionComment output."
 	},
 	"landingPage": "/changelog-demo/",
 	"preferredVersions": {
@@ -26,12 +26,12 @@
 			},
 			"options": {
 				"activate": true,
-				"targetFolderName": "article-changelog-block"
+				"targetFolderName": "trail-edits-article-changelog"
 			}
 		},
 		{
 			"step": "runPHP",
-			"code": "<?php require '/wordpress/wp-load.php'; require_once WP_PLUGIN_DIR . '/article-changelog-block/examples/seed-demo.php'; aclb_seed_demo_posts(); ?>"
+			"code": "<?php require '/wordpress/wp-load.php'; require_once WP_PLUGIN_DIR . '/trail-edits-article-changelog/examples/seed-demo.php'; aclb_seed_demo_posts(); ?>"
 		}
 	]
 }

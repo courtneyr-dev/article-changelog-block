@@ -2,12 +2,12 @@
 /**
  * Schema.org CorrectionComment JSON-LD emitter and section ID deduplicator.
  *
- * @package ArticleChangelogBlock
+ * @package TrailEdits
  */
 
 declare(strict_types=1);
 
-namespace ArticleChangelogBlock;
+namespace TrailEdits;
 
 use WP_HTML_Tag_Processor;
 use WP_Post;

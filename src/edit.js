@@ -139,7 +139,7 @@ function createBlankEntry() {
 }
 
 /**
- * Editor component for Article Changelog Block.
+ * Editor component for Trail Edits – Article Changelog.
  *
  * @param {Object}                 props               Block editor props.
  * @param {Object}                 props.attributes    Block attributes.
@@ -315,7 +315,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 				/* translators: 1: new 1-based position, 2: total number of entries. */
 				__(
 					'Moved changelog entry to position %1$d of %2$d.',
-					'article-changelog-block'
+					'trail-edits-article-changelog'
 				),
 				toIndex + 1,
 				nextEntries.length
@@ -353,7 +353,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 
 		setAttributes( { entries: nextEntries, hasInitialized: true } );
 		speak(
-			__( 'Removed changelog entry.', 'article-changelog-block' ),
+			__( 'Removed changelog entry.', 'trail-edits-article-changelog' ),
 			'polite'
 		);
 	};
@@ -368,7 +368,10 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		speak(
 			sprintf(
 				/* translators: %d: total number of entries after adding. */
-				__( 'Added changelog entry %d.', 'article-changelog-block' ),
+				__(
+					'Added changelog entry %d.',
+					'trail-edits-article-changelog'
+				),
 				safeEntries.length + 1
 			),
 			'polite'
@@ -403,7 +406,10 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		<>
 			<BlockControls group="block">
 				<ToolbarGroup
-					label={ __( 'Heading level', 'article-changelog-block' ) }
+					label={ __(
+						'Heading level',
+						'trail-edits-article-changelog'
+					) }
 				>
 					{ VALID_HEADING_LEVELS.map( ( level ) => (
 						<ToolbarButton
@@ -413,7 +419,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								/* translators: %1$d: HTML heading level (2, 3, or 4). */
 								__(
 									'H%1$d — Heading %1$d',
-									'article-changelog-block'
+									'trail-edits-article-changelog'
 								),
 								level
 							) }
@@ -431,28 +437,28 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 				<PanelBody
 					title={ __(
 						'Display settings',
-						'article-changelog-block'
+						'trail-edits-article-changelog'
 					) }
 					initialOpen={ true }
 				>
 					<SelectControl
 						label={ __(
 							'Display order',
-							'article-changelog-block'
+							'trail-edits-article-changelog'
 						) }
 						value={ safeDisplayOrder }
 						options={ [
 							{
 								label: __(
 									'Newest first',
-									'article-changelog-block'
+									'trail-edits-article-changelog'
 								),
 								value: 'newest',
 							},
 							{
 								label: __(
 									'Oldest first',
-									'article-changelog-block'
+									'trail-edits-article-changelog'
 								),
 								value: 'oldest',
 							},
@@ -470,14 +476,14 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					<RangeControl
 						label={ __(
 							'Show before collapsing',
-							'article-changelog-block'
+							'trail-edits-article-changelog'
 						) }
 						value={ safeCollapseAfter }
 						min={ 0 }
 						max={ 10 }
 						help={ __(
 							'Number of entries shown before remaining entries collapse into a disclosure toggle. Set to 0 to show all entries.',
-							'article-changelog-block'
+							'trail-edits-article-changelog'
 						) }
 						onChange={ ( nextCount ) =>
 							setAttributes( {
@@ -493,11 +499,11 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					<ToggleControl
 						label={ __(
 							'Structured data (CorrectionComment JSON-LD)',
-							'article-changelog-block'
+							'trail-edits-article-changelog'
 						) }
 						help={ __(
 							'Opt in to emit Schema.org CorrectionComment structured data on singular views.',
-							'article-changelog-block'
+							'trail-edits-article-changelog'
 						) }
 						checked={ Boolean( emitSchema ) }
 						onChange={ ( nextEmit ) =>
@@ -519,11 +525,11 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					value={ heading }
 					placeholder={ __(
 						'Optional changelog heading',
-						'article-changelog-block'
+						'trail-edits-article-changelog'
 					) }
 					aria-label={ __(
 						'Changelog heading',
-						'article-changelog-block'
+						'trail-edits-article-changelog'
 					) }
 					onChange={ ( nextHeading ) =>
 						setAttributes( { heading: nextHeading } )
@@ -534,7 +540,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					<p className="acl-editor-empty">
 						{ __(
 							'No changelog entries yet. Add an entry below to render this ledger on the published article.',
-							'article-changelog-block'
+							'trail-edits-article-changelog'
 						) }
 					</p>
 				) : (
@@ -569,7 +575,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 											>
 												{ __(
 													'Date',
-													'article-changelog-block'
+													'trail-edits-article-changelog'
 												) }
 											</label>
 											<input
@@ -585,7 +591,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 													/* translators: %d: 1-based entry row number. */
 													__(
 														'Date for entry %d',
-														'article-changelog-block'
+														'trail-edits-article-changelog'
 													),
 													entryNumber
 												) }
@@ -617,7 +623,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 											>
 												{ __(
 													'Kind',
-													'article-changelog-block'
+													'trail-edits-article-changelog'
 												) }
 											</label>
 											<select
@@ -628,7 +634,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 													/* translators: %d: 1-based entry row number. */
 													__(
 														'Kind for entry %d',
-														'article-changelog-block'
+														'trail-edits-article-changelog'
 													),
 													entryNumber
 												) }
@@ -659,7 +665,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 											>
 												{ __(
 													'Section label',
-													'article-changelog-block'
+													'trail-edits-article-changelog'
 												) }
 											</label>
 											<RichText
@@ -673,13 +679,13 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 												}
 												placeholder={ __(
 													'Human-readable section name',
-													'article-changelog-block'
+													'trail-edits-article-changelog'
 												) }
 												aria-label={ sprintf(
 													/* translators: %d: 1-based entry row number. */
 													__(
 														'Section label for entry %d',
-														'article-changelog-block'
+														'trail-edits-article-changelog'
 													),
 													entryNumber
 												) }
@@ -698,7 +704,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 											>
 												{ __(
 													'Section anchor',
-													'article-changelog-block'
+													'trail-edits-article-changelog'
 												) }
 											</label>
 											<input
@@ -708,13 +714,13 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 												value={ anchorValue }
 												placeholder={ __(
 													'section-id',
-													'article-changelog-block'
+													'trail-edits-article-changelog'
 												) }
 												aria-label={ sprintf(
 													/* translators: %d: 1-based entry row number. */
 													__(
 														'Section anchor for entry %d',
-														'article-changelog-block'
+														'trail-edits-article-changelog'
 													),
 													entryNumber
 												) }
@@ -743,7 +749,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 										>
 											{ __(
 												'Summary',
-												'article-changelog-block'
+												'trail-edits-article-changelog'
 											) }
 										</label>
 										<RichText
@@ -759,13 +765,13 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 											value={ entry.summary || '' }
 											placeholder={ __(
 												'Describe what changed or was corrected…',
-												'article-changelog-block'
+												'trail-edits-article-changelog'
 											) }
 											aria-label={ sprintf(
 												/* translators: %d: 1-based entry row number. */
 												__(
 													'Summary for entry %d',
-													'article-changelog-block'
+													'trail-edits-article-changelog'
 												),
 												entryNumber
 											) }
@@ -790,7 +796,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 												/* translators: %d: 1-based entry row number. */
 												__(
 													'Move up (entry %d)',
-													'article-changelog-block'
+													'trail-edits-article-changelog'
 												),
 												entryNumber
 											) }
@@ -800,7 +806,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 										>
 											{ __(
 												'Move up',
-												'article-changelog-block'
+												'trail-edits-article-changelog'
 											) }
 										</Button>
 										<Button
@@ -817,7 +823,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 												/* translators: %d: 1-based entry row number. */
 												__(
 													'Move down (entry %d)',
-													'article-changelog-block'
+													'trail-edits-article-changelog'
 												),
 												entryNumber
 											) }
@@ -827,7 +833,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 										>
 											{ __(
 												'Move down',
-												'article-changelog-block'
+												'trail-edits-article-changelog'
 											) }
 										</Button>
 										<Button
@@ -842,7 +848,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 												/* translators: %d: 1-based entry row number. */
 												__(
 													'Remove (entry %d)',
-													'article-changelog-block'
+													'trail-edits-article-changelog'
 												),
 												entryNumber
 											) }
@@ -852,7 +858,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 										>
 											{ __(
 												'Remove',
-												'article-changelog-block'
+												'trail-edits-article-changelog'
 											) }
 										</Button>
 									</div>
@@ -868,7 +874,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						variant="secondary"
 						onClick={ addEntry }
 					>
-						{ __( 'Add entry', 'article-changelog-block' ) }
+						{ __( 'Add entry', 'trail-edits-article-changelog' ) }
 					</Button>
 				</div>
 			</div>

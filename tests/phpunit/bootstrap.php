@@ -16,7 +16,7 @@ if ( ! defined( 'ACLB_VERSION' ) ) {
 }
 
 if ( ! defined( 'ACLB_PLUGIN_FILE' ) ) {
-	define( 'ACLB_PLUGIN_FILE', dirname( __DIR__, 2 ) . '/article-changelog-block.php' );
+	define( 'ACLB_PLUGIN_FILE', dirname( __DIR__, 2 ) . '/trail-edits-article-changelog.php' );
 }
 
 if ( ! defined( 'ACLB_PLUGIN_DIR' ) ) {

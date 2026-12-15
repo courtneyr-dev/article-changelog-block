@@ -105,4 +105,19 @@ jobs:
         run: npx playwright install --with-deps
 
       - name: Run Playwright E2E suite
-        run: npm run test:e2e
+        run: |
+          failed=0
+          port=9402
+          for browser in chromium firefox webkit; do
+            export ISOLATED_PLAYGROUND_BROWSER="$browser"
+            export ACLB_PLAYGROUND_PORT="$port"
+            export PLAYWRIGHT_JSON_OUTPUT_NAME="$RUNNER_TEMP/$browser.json"
+            npm run test:e2e -- --project="$browser" --retries=0 --reporter=list,json || failed=1
+            node -e '
+              const { stats } = require(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME);
+              console.log(process.env.ISOLATED_PLAYGROUND_BROWSER, stats);
+              if (!stats.expected || stats.skipped || stats.unexpected || stats.flaky) process.exit(1);
+            ' || failed=1
+            port=$((port + 1))
+          done
+          exit "$failed"

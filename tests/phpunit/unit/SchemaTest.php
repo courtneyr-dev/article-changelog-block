@@ -1,6 +1,6 @@
 <?php
 /**
- * Unit tests for ArticleChangelogBlock\Schema.
+ * Unit tests for TrailEdits\Schema.
  *
  * @package ArticleChangelogBlock\Tests
  */
@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace ArticleChangelogBlock\Tests;
 
 use ACLB_Test_State;
-use ArticleChangelogBlock\Schema;
+use TrailEdits\Schema;
 use PHPUnit\Framework\TestCase;
 use WP_Post;
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * Seeds representative demo posts for Article Changelog Block.
+ * Seeds representative demo posts for Trail Edits – Article Changelog.
  *
  * Designed to run inside WordPress Playground blueprints or WP-CLI `eval-file`.
  *

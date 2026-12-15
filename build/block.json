@@ -14,7 +14,7 @@
     "updates",
     "revisions"
   ],
-  "textdomain": "article-changelog-block",
+  "textdomain": "trail-edits-article-changelog",
   "attributes": {
     "instanceId": {
       "type": "string",

@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions to Article Changelog Block are welcome.
+Contributions to Trail Edits – Article Changelog are welcome.
 
 ## Development environment
 

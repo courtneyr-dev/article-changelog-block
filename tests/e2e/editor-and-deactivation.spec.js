@@ -86,8 +86,10 @@ async function assertNoBlockRecoveryWarning( editorFrame ) {
 
 test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', () => {
 	test.skip(
-		( { browserName } ) => browserName !== 'chromium',
-		'Admin post authoring and plugin deactivation mutate shared DB state; executed on Chromium.'
+		( { browserName } ) =>
+			browserName !== 'chromium' &&
+			process.env.ISOLATED_PLAYGROUND_BROWSER !== browserName,
+		'Admin post authoring and plugin deactivation mutate shared DB state; run each browser with its own Playground.'
 	);
 
 	test( 'round-trips keystroke anchor, schema opt-in, editor a11y, focus retention, deactivated spacing, and seeded demo reload', async ( {
@@ -305,12 +307,12 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 			await page.goto( '/wp-admin/plugins.php' );
 			await page
 				.locator(
-					'tr[data-plugin="article-changelog-block/article-changelog-block.php"] span.deactivate a'
+					'tr[data-plugin="trail-edits-article-changelog/trail-edits-article-changelog.php"] span.deactivate a'
 				)
 				.click();
 			await expect(
 				page.locator(
-					'tr[data-plugin="article-changelog-block/article-changelog-block.php"] span.activate a'
+					'tr[data-plugin="trail-edits-article-changelog/trail-edits-article-changelog.php"] span.activate a'
 				)
 			).toBeVisible();
 
@@ -340,7 +342,7 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 			if ( ! page.isClosed() ) {
 				await page.goto( '/wp-admin/plugins.php' );
 				const activateLink = page.locator(
-					'tr[data-plugin="article-changelog-block/article-changelog-block.php"] span.activate a'
+					'tr[data-plugin="trail-edits-article-changelog/trail-edits-article-changelog.php"] span.activate a'
 				);
 				if ( ( await activateLink.count() ) > 0 ) {
 					await activateLink.click();
