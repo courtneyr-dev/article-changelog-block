@@ -63,7 +63,7 @@ final class SchemaTest extends TestCase {
 				'entries'      => [
 					[
 						'isoDate'       => '2026-03-20',
-						'kind'          => 'update',
+						'kind'          => 'correction',
 						'summary'       => 'Second chronologically.<br>Second sentence.',
 						'sectionAnchor' => '#methods',
 					],
@@ -105,6 +105,30 @@ final class SchemaTest extends TestCase {
 				'emitSchema' => true,
 				'entries'    => [
 					[
+						'isoDate' => '2026-03-12',
+						'kind'    => 'addition',
+						'summary' => 'Added a map.',
+					],
+					[
+						'isoDate' => '2026-03-12',
+						'kind'    => 'clarification',
+						'summary' => 'Added a map.',
+					],
+					[
+						'isoDate' => '2026-03-12',
+						'kind'    => 'update',
+						'summary' => 'Added a map.',
+					],
+					[
+						'isoDate' => '2026-03-12',
+						'kind'    => '',
+						'summary' => 'Added a map.',
+					],
+					[
+						'isoDate' => '2026-03-12',
+						'summary' => 'Added a map.',
+					],
+					[
 						'isoDate' => '2026-02-30',
 						'kind'    => 'correction',
 						'summary' => 'Impossible leap/month day.',
@@ -116,13 +140,13 @@ final class SchemaTest extends TestCase {
 					],
 					[
 						'isoDate' => '2026-03-10',
-						'kind'    => 'clarification',
+						'kind'    => 'correction',
 						'summary' => '<p>&nbsp;  </p>',
 					],
 					[
 						'isoDate' => '2024-02-29',
-						'kind'    => '',
-						'summary' => 'Omitted kind defaults safely on valid leap day.',
+						'kind'    => 'correction',
+						'summary' => 'Valid leap day correction.',
 					],
 				],
 			]
@@ -136,7 +160,7 @@ final class SchemaTest extends TestCase {
 		$comments = Schema::get_corrections_for_post( 5 );
 		$this->assertCount( 1, $comments );
 		$this->assertSame( '2024-02-29', $comments[0]['datePublished'] );
-		$this->assertSame( 'Omitted kind defaults safely on valid leap day.', $comments[0]['text'] );
+		$this->assertSame( 'Valid leap day correction.', $comments[0]['text'] );
 	}
 
 	public function test_yoast_schema_filter_normalizes_associative_correction_and_deduplicates_repeat_calls(): void {

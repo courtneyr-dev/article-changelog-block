@@ -64,7 +64,9 @@ async function insertArticleChangelogBlock( page, useKeyboard = false ) {
 	await expect(
 		page
 			.frameLocator( 'iframe[name="editor-canvas"]' )
-			.locator( '.wp-block-article-changelog-block-ledger .acl-editor-heading' )
+			.locator(
+				'.wp-block-article-changelog-block-ledger .acl-editor-heading'
+			)
 	).toBeVisible( { timeout: 15000 } );
 
 	if ( ( await inserterButton.getAttribute( 'aria-pressed' ) ) === 'true' ) {
@@ -180,7 +182,9 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 			await urlInput.press( 'Enter' );
 
 			// Verify Add entry moves focus directly to the new row's Date input.
-			await editorBlock.getByRole( 'button', { name: 'Add entry' } ).click();
+			await editorBlock
+				.getByRole( 'button', { name: 'Add entry' } )
+				.click();
 			await expect(
 				editorBlock.getByLabel( 'Date for entry 2' )
 			).toBeFocused();
@@ -200,7 +204,9 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 				.getByRole( 'button', { name: 'Move up (entry 2)' } )
 				.click();
 			await expect(
-				editorBlock.getByRole( 'button', { name: 'Move down (entry 1)' } )
+				editorBlock.getByRole( 'button', {
+					name: 'Move down (entry 1)',
+				} )
 			).toBeFocused();
 			// Move back down so entry 2 returns cleanly to bottom.
 			await editorBlock
@@ -221,10 +227,10 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 				);
 				return Boolean(
 					iframe &&
-						iframe.contentDocument &&
-						iframe.contentDocument.querySelector(
-							'.wp-block-article-changelog-block-ledger'
-						)
+					iframe.contentDocument &&
+					iframe.contentDocument.querySelector(
+						'.wp-block-article-changelog-block-ledger'
+					)
 				);
 			} );
 			expect( canvasDoc ).toBeTruthy();
@@ -256,7 +262,10 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 			// Open seeded demo post (/changelog-demo/ and /changelog-rtl-demo/) in editor to prove serialize_block_attributes + wp_slash produced zero corruption.
 			await page.goto( '/wp-admin/edit.php' );
 			await page
-				.getByRole( 'link', { name: 'Article Changelog Demo', exact: true } )
+				.getByRole( 'link', {
+					name: 'Article Changelog Demo',
+					exact: true,
+				} )
 				.click();
 			await waitForEditorReady( page );
 			await editorFrame
@@ -297,12 +306,12 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 				.textContent();
 			const schemaJson = JSON.parse( schemaText || '{}' );
 			expect( schemaJson[ '@type' ] ).toBe( 'Article' );
-			expect( schemaJson.correction ).toHaveLength( 2 );
+			expect( schemaJson.correction ).toHaveLength( 1 );
 			expect( schemaJson.correction[ 0 ][ '@type' ] ).toBe(
 				'CorrectionComment'
 			);
 			expect( schemaJson.correction[ 0 ].datePublished ).toBe(
-				'2026-03-18'
+				'2026-03-10'
 			);
 
 			// Verify zero <script> or CorrectionComment JSON-LD leaks into /feed/.
@@ -332,9 +341,9 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 				'section.wp-block-article-changelog-block-ledger'
 			);
 			await expect( deactivatedSection ).toBeVisible();
-			await expect(
-				deactivatedSection.locator( 'h3' )
-			).toHaveText( 'Editorial revisions' );
+			await expect( deactivatedSection.locator( 'h3' ) ).toHaveText(
+				'Editorial revisions'
+			);
 			await expect(
 				deactivatedSection.locator( 'time.dt-updated' )
 			).toHaveCount( 2 );
@@ -345,7 +354,9 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 			expect( metaText ).toContain( 'March 10, 2026' );
 			expect( metaText ).toContain( ' · Correction · ' );
 			expect( metaText ).toContain( 'Methodology' );
-			expect( await deactivatedSection.locator( 'div.acl-summary' ).count() ).toBe( 2 );
+			expect(
+				await deactivatedSection.locator( 'div.acl-summary' ).count()
+			).toBe( 2 );
 			await expect( page.locator( 'script.acl-schema' ) ).toHaveCount(
 				0
 			);
@@ -442,9 +453,7 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 		if ( await blockTab.isVisible().catch( () => false ) ) {
 			await blockTab.click();
 		}
-		await page
-			.getByLabel( 'Display order' )
-			.selectOption( 'oldest' );
+		await page.getByLabel( 'Display order' ).selectOption( 'oldest' );
 		await page
 			.getByRole( 'spinbutton', { name: 'Show before collapsing' } )
 			.fill( '1' );
@@ -463,7 +472,10 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 		await expect( blocks ).toHaveCount( 2 );
 
 		await blocks.nth( 1 ).locator( '.acl-editor-heading' ).click();
-		await blocks.nth( 1 ).locator( '.acl-editor-heading' ).fill( 'Second ledger' );
+		await blocks
+			.nth( 1 )
+			.locator( '.acl-editor-heading' )
+			.fill( 'Second ledger' );
 
 		await page
 			.getByRole( 'toolbar', { name: 'Block tools' } )
@@ -473,7 +485,10 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 		await expect( blocks ).toHaveCount( 3 );
 
 		await blocks.nth( 2 ).locator( '.acl-editor-heading' ).click();
-		await blocks.nth( 2 ).locator( '.acl-editor-heading' ).fill( 'Third ledger' );
+		await blocks
+			.nth( 2 )
+			.locator( '.acl-editor-heading' )
+			.fill( 'Third ledger' );
 
 		const publishedUrl = await publishCurrentPost( page );
 
@@ -494,17 +509,16 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 		expect(
 			await emptyHeadingBlock.getAttribute( 'aria-labelledby' )
 		).toBeNull();
-		await expect(
-			emptyHeadingBlock.locator( 'h2, h3, h4' )
-		).toHaveCount( 0 );
+		await expect( emptyHeadingBlock.locator( 'h2, h3, h4' ) ).toHaveCount(
+			0
+		);
 		const details = emptyHeadingBlock.locator( 'details.acl-more' );
 		await expect(
 			details.locator( 'summary.acl-more-summary' )
 		).toHaveText( 'Show 2 newer entries' );
-		await expect( details.locator( 'ol.acl-list--collapsed' ) ).toHaveAttribute(
-			'start',
-			'2'
-		);
+		await expect(
+			details.locator( 'ol.acl-list--collapsed' )
+		).toHaveAttribute( 'start', '2' );
 
 		const headedSections = page.locator(
 			'section.wp-block-article-changelog-block-ledger'

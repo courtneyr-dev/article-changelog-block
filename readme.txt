@@ -54,7 +54,7 @@ All dates, change types, section links, and summaries stay intact in your post c
 
 = Does it emit Schema.org structured data automatically? =
 
-No. Structured data (`CorrectionComment`) is opt-in per block via the **Structured data** toggle in **Display settings** and stays disabled by default. A changelog placed only in a template displays entries without adding correction metadata to the article.
+No. Structured data (`CorrectionComment`) is opt-in per block via the **Structured data** toggle in **Display settings** and stays disabled by default. Only entries marked Correction generate correction metadata. Updates, additions and clarifications stay visible in the changelog. A changelog placed only in a template displays entries without adding correction metadata to the article.
 
 = Does it work with Yoast SEO? =
 
