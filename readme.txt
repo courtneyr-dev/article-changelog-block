@@ -22,7 +22,7 @@ Every changelog entry serializes directly into static semantic HTML (`<section>`
 * **Author-friendly inline editing** — Edit dates, kinds (`Correction`, `Update`, `Clarification`, `Addition`), optional section links (`#anchor`), and rich-text summaries directly on the block canvas in stable authoring order.
 * **Chronological display and collapsing** — Choose `Newest first` or `Oldest first` ordering and collapse older entries past a configurable threshold (`0` shows all entries) into an accessible `<details>` panel with numbered `<ol start="...">` continuation.
 * **Accessibility and reading direction.** The block adapts to light and dark themes, right-to-left layouts, forced colors, and reduced motion. It expands hidden entries for printing.
-* **Optional Schema.org CorrectionComment JSON-LD** — Opt in per block to output `CorrectionComment` metadata via Yoast SEO (`wpseo_schema_article`) or a standalone `wp_footer` JSON-LD script on unlocked singular views.
+* **Optional Schema.org CorrectionComment JSON-LD** — Opt in on a block in the article body to output `CorrectionComment` metadata via Yoast SEO (`wpseo_schema_article`) or a standalone `wp_footer` JSON-LD script on unlocked singular views.
 * **Zero admin bloat** — Adds no `wp-admin` menus, settings pages, custom database tables, or external requests.
 
 = Track documentation changes =
@@ -54,11 +54,11 @@ All dates, change types, section links, and summaries stay intact in your post c
 
 = Does it emit Schema.org structured data automatically? =
 
-No. Structured data (`CorrectionComment`) is opt-in per block via the **Structured data** toggle in **Display settings** and stays disabled by default.
+No. Structured data (`CorrectionComment`) is opt-in per block via the **Structured data** toggle in **Display settings** and stays disabled by default. A changelog placed only in a template displays entries without adding correction metadata to the article.
 
 = Does it work with Yoast SEO? =
 
-Yes. When Yoast SEO is active, opted-in `CorrectionComment` items attach to `wpseo_schema_article` under `correction`, suppressing duplicate footer JSON-LD for that post.
+Yes. When Yoast SEO is active, the article body’s opted-in `CorrectionComment` items attach to `wpseo_schema_article` under `correction`, suppressing duplicate footer JSON-LD for that post.
 
 = How does printing affect collapsed entries? =
 
@@ -78,7 +78,8 @@ Unminified JavaScript, CSS, and build configuration (`src/`, `package.json`) alo
 
 Build compiled assets locally with `@wordpress/scripts`:
 
-    npm install && npm run build
+    git checkout 5539fd5fc5cfae50532481d26fb010e5d4fa8a0e
+    npm ci && npm run build
 
 == Changelog ==
 
