@@ -145,7 +145,7 @@ final class WporgReviewGuardsTest extends TestCase {
 		$this->assertMatchesRegularExpression( '/^Tags:.*\bblock\b/im', $readme );
 		$this->assertMatchesRegularExpression( '/^== Source [Cc]ode ==$/m', $readme );
 		$this->assertStringContainsString( 'https://github.com/courtneyr-dev/article-changelog-block', $readme );
-		$this->assertStringContainsString( 'npm install && npm run build', $readme );
+		$this->assertStringContainsString( "    git checkout 5539fd5fc5cfae50532481d26fb010e5d4fa8a0e\n    npm ci && npm run build", $readme );
 
 		$this->assertSame( $this->extract_header( $main_php, 'Version' ), $this->extract_header( $readme, 'Stable tag' ) );
 		$this->assertSame( $this->extract_header( $main_php, 'Requires at least' ), $this->extract_header( $readme, 'Requires at least' ) );
