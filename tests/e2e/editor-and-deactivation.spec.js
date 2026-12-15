@@ -46,14 +46,15 @@ async function insertArticleChangelogBlock( page, useKeyboard = false ) {
 	);
 	await inserterButton.click();
 
-	const searchInput = page
-		.locator( '.block-editor-inserter__menu' )
-		.getByRole( 'searchbox' );
-	await searchInput.fill( 'Article Changelog' );
-
-	const blockOption = page
-		.locator( '.block-editor-inserter__menu' )
-		.getByRole( 'option', { name: 'Article Changelog' } );
+	const menu = page.locator( '.block-editor-inserter__menu' );
+	await menu.getByRole( 'searchbox' ).fill( 'Article Changelog' );
+	// Gutenberg replaces the unfiltered options after the search debounce.
+	await expect(
+		menu.locator( '.block-editor-inserter__block-list' )
+	).toBeHidden();
+	const blockOption = menu.getByRole( 'option', {
+		name: 'Article Changelog',
+	} );
 	if ( useKeyboard ) {
 		await blockOption.focus();
 		await blockOption.press( 'Enter' );
