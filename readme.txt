@@ -76,7 +76,7 @@ A tiny dependency-free view script expands closed changelog `<details>` blocks d
 
 == Screenshots ==
 
-1. A published article lists a correction, a clarification, and an addition with dates and links to the affected sections.
+1. Three dated entries show a correction, a clarification and an addition. The first two link to article sections.
 2. The block editor shows how to edit each entry, reorder changes, and choose how many entries readers see before expanding the list.
 3. A dark theme shows the two latest changes and a “Show 3 older entries” control.
 
