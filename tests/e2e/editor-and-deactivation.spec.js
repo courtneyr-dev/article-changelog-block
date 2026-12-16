@@ -40,21 +40,34 @@ async function waitForEditorReady( page ) {
 	return page.frameLocator( 'iframe[name="editor-canvas"]' );
 }
 
-async function insertArticleChangelogBlock( page ) {
+async function insertArticleChangelogBlock( page, useKeyboard = false ) {
 	const inserterButton = page.locator(
 		'button.editor-document-tools__inserter-toggle'
 	);
 	await inserterButton.click();
 
-	const searchInput = page
-		.locator( '.block-editor-inserter__menu' )
-		.getByRole( 'searchbox' );
-	await searchInput.fill( 'Article Changelog' );
-
-	const blockOption = page
-		.locator( '.block-editor-inserter__menu' )
-		.getByRole( 'option', { name: 'Article Changelog' } );
-	await blockOption.click();
+	const menu = page.locator( '.block-editor-inserter__menu' );
+	await menu.getByRole( 'searchbox' ).fill( 'Article Changelog' );
+	// Gutenberg replaces the unfiltered options after the search debounce.
+	await expect(
+		menu.locator( '.block-editor-inserter__block-list' )
+	).toBeHidden();
+	const blockOption = menu.getByRole( 'option', {
+		name: 'Article Changelog',
+	} );
+	if ( useKeyboard ) {
+		await blockOption.focus();
+		await blockOption.press( 'Enter' );
+	} else {
+		await blockOption.click();
+	}
+	await expect(
+		page
+			.frameLocator( 'iframe[name="editor-canvas"]' )
+			.locator(
+				'.wp-block-article-changelog-block-ledger .acl-editor-heading'
+			)
+	).toBeVisible( { timeout: 15000 } );
 
 	if ( ( await inserterButton.getAttribute( 'aria-pressed' ) ) === 'true' ) {
 		await inserterButton.click();
@@ -86,8 +99,10 @@ async function assertNoBlockRecoveryWarning( editorFrame ) {
 
 test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', () => {
 	test.skip(
-		( { browserName } ) => browserName !== 'chromium',
-		'Admin post authoring and plugin deactivation mutate shared DB state; executed on Chromium.'
+		( { browserName } ) =>
+			browserName !== 'chromium' &&
+			process.env.ISOLATED_PLAYGROUND_BROWSER !== browserName,
+		'Admin post authoring and plugin deactivation mutate shared DB state; run each browser with its own Playground.'
 	);
 
 	test( 'round-trips keystroke anchor, schema opt-in, editor a11y, focus retention, deactivated spacing, and seeded demo reload', async ( {
@@ -167,7 +182,9 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 			await urlInput.press( 'Enter' );
 
 			// Verify Add entry moves focus directly to the new row's Date input.
-			await editorBlock.getByRole( 'button', { name: 'Add entry' } ).click();
+			await editorBlock
+				.getByRole( 'button', { name: 'Add entry' } )
+				.click();
 			await expect(
 				editorBlock.getByLabel( 'Date for entry 2' )
 			).toBeFocused();
@@ -187,7 +204,9 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 				.getByRole( 'button', { name: 'Move up (entry 2)' } )
 				.click();
 			await expect(
-				editorBlock.getByRole( 'button', { name: 'Move down (entry 1)' } )
+				editorBlock.getByRole( 'button', {
+					name: 'Move down (entry 1)',
+				} )
 			).toBeFocused();
 			// Move back down so entry 2 returns cleanly to bottom.
 			await editorBlock
@@ -208,10 +227,10 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 				);
 				return Boolean(
 					iframe &&
-						iframe.contentDocument &&
-						iframe.contentDocument.querySelector(
-							'.wp-block-article-changelog-block-ledger'
-						)
+					iframe.contentDocument &&
+					iframe.contentDocument.querySelector(
+						'.wp-block-article-changelog-block-ledger'
+					)
 				);
 			} );
 			expect( canvasDoc ).toBeTruthy();
@@ -243,7 +262,10 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 			// Open seeded demo post (/changelog-demo/ and /changelog-rtl-demo/) in editor to prove serialize_block_attributes + wp_slash produced zero corruption.
 			await page.goto( '/wp-admin/edit.php' );
 			await page
-				.getByRole( 'link', { name: 'Article Changelog Demo', exact: true } )
+				.getByRole( 'link', {
+					name: 'Article Changelog Demo',
+					exact: true,
+				} )
 				.click();
 			await waitForEditorReady( page );
 			await editorFrame
@@ -284,12 +306,12 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 				.textContent();
 			const schemaJson = JSON.parse( schemaText || '{}' );
 			expect( schemaJson[ '@type' ] ).toBe( 'Article' );
-			expect( schemaJson.correction ).toHaveLength( 2 );
+			expect( schemaJson.correction ).toHaveLength( 1 );
 			expect( schemaJson.correction[ 0 ][ '@type' ] ).toBe(
 				'CorrectionComment'
 			);
 			expect( schemaJson.correction[ 0 ].datePublished ).toBe(
-				'2026-03-18'
+				'2026-03-10'
 			);
 
 			// Verify zero <script> or CorrectionComment JSON-LD leaks into /feed/.
@@ -305,12 +327,12 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 			await page.goto( '/wp-admin/plugins.php' );
 			await page
 				.locator(
-					'tr[data-plugin="article-changelog-block/article-changelog-block.php"] span.deactivate a'
+					'tr[data-plugin="trail-edits-article-changelog/trail-edits-article-changelog.php"] span.deactivate a'
 				)
 				.click();
 			await expect(
 				page.locator(
-					'tr[data-plugin="article-changelog-block/article-changelog-block.php"] span.activate a'
+					'tr[data-plugin="trail-edits-article-changelog/trail-edits-article-changelog.php"] span.activate a'
 				)
 			).toBeVisible();
 
@@ -319,9 +341,9 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 				'section.wp-block-article-changelog-block-ledger'
 			);
 			await expect( deactivatedSection ).toBeVisible();
-			await expect(
-				deactivatedSection.locator( 'h3' )
-			).toHaveText( 'Editorial revisions' );
+			await expect( deactivatedSection.locator( 'h3' ) ).toHaveText(
+				'Editorial revisions'
+			);
 			await expect(
 				deactivatedSection.locator( 'time.dt-updated' )
 			).toHaveCount( 2 );
@@ -332,7 +354,9 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 			expect( metaText ).toContain( 'March 10, 2026' );
 			expect( metaText ).toContain( ' · Correction · ' );
 			expect( metaText ).toContain( 'Methodology' );
-			expect( await deactivatedSection.locator( 'div.acl-summary' ).count() ).toBe( 2 );
+			expect(
+				await deactivatedSection.locator( 'div.acl-summary' ).count()
+			).toBe( 2 );
 			await expect( page.locator( 'script.acl-schema' ) ).toHaveCount(
 				0
 			);
@@ -340,7 +364,7 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 			if ( ! page.isClosed() ) {
 				await page.goto( '/wp-admin/plugins.php' );
 				const activateLink = page.locator(
-					'tr[data-plugin="article-changelog-block/article-changelog-block.php"] span.activate a'
+					'tr[data-plugin="trail-edits-article-changelog/trail-edits-article-changelog.php"] span.activate a'
 				);
 				if ( ( await activateLink.count() ) > 0 ) {
 					await activateLink.click();
@@ -402,7 +426,7 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 		await titleBox.click();
 		await titleBox.fill( 'Duplication Oldest Collapse Empty Test' );
 
-		await insertArticleChangelogBlock( page );
+		await insertArticleChangelogBlock( page, true );
 		const firstBlock = editorFrame
 			.locator( '.wp-block-article-changelog-block-ledger' )
 			.first();
@@ -429,9 +453,7 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 		if ( await blockTab.isVisible().catch( () => false ) ) {
 			await blockTab.click();
 		}
-		await page
-			.getByLabel( 'Display order' )
-			.selectOption( 'oldest' );
+		await page.getByLabel( 'Display order' ).selectOption( 'oldest' );
 		await page
 			.getByRole( 'spinbutton', { name: 'Show before collapsing' } )
 			.fill( '1' );
@@ -450,7 +472,10 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 		await expect( blocks ).toHaveCount( 2 );
 
 		await blocks.nth( 1 ).locator( '.acl-editor-heading' ).click();
-		await blocks.nth( 1 ).locator( '.acl-editor-heading' ).fill( 'Second ledger' );
+		await blocks
+			.nth( 1 )
+			.locator( '.acl-editor-heading' )
+			.fill( 'Second ledger' );
 
 		await page
 			.getByRole( 'toolbar', { name: 'Block tools' } )
@@ -460,7 +485,10 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 		await expect( blocks ).toHaveCount( 3 );
 
 		await blocks.nth( 2 ).locator( '.acl-editor-heading' ).click();
-		await blocks.nth( 2 ).locator( '.acl-editor-heading' ).fill( 'Third ledger' );
+		await blocks
+			.nth( 2 )
+			.locator( '.acl-editor-heading' )
+			.fill( 'Third ledger' );
 
 		const publishedUrl = await publishCurrentPost( page );
 
@@ -481,17 +509,16 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 		expect(
 			await emptyHeadingBlock.getAttribute( 'aria-labelledby' )
 		).toBeNull();
-		await expect(
-			emptyHeadingBlock.locator( 'h2, h3, h4' )
-		).toHaveCount( 0 );
+		await expect( emptyHeadingBlock.locator( 'h2, h3, h4' ) ).toHaveCount(
+			0
+		);
 		const details = emptyHeadingBlock.locator( 'details.acl-more' );
 		await expect(
 			details.locator( 'summary.acl-more-summary' )
 		).toHaveText( 'Show 2 newer entries' );
-		await expect( details.locator( 'ol.acl-list--collapsed' ) ).toHaveAttribute(
-			'start',
-			'2'
-		);
+		await expect(
+			details.locator( 'ol.acl-list--collapsed' )
+		).toHaveAttribute( 'start', '2' );
 
 		const headedSections = page.locator(
 			'section.wp-block-article-changelog-block-ledger'
@@ -570,4 +597,104 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 			.analyze();
 		expect( axeResults.violations ).toEqual( [] );
 	} );
+} );
+
+test( 'offers an approved changelog only for substantive published edits', async ( {
+	page,
+} ) => {
+	await page.setViewportSize( { width: 1440, height: 900 } );
+	await loginAs( page, 'admin', 'password' );
+	await openNewPostEditor( page );
+	const panel = page.getByRole( 'button', {
+		name: 'Trail Edits',
+		exact: true,
+	} );
+	const openPanel = async () => {
+		if ( ! ( await panel.isVisible() ) ) {
+			await page.evaluate( () =>
+				wp.data
+					.dispatch( 'core/edit-post' )
+					.openGeneralSidebar( 'edit-post/document' )
+			);
+		}
+		await expect( panel ).toBeVisible();
+		if ( ( await panel.getAttribute( 'aria-expanded' ) ) !== 'true' ) {
+			await panel.click();
+		}
+	};
+	const edit = async ( content ) =>
+		page.evaluate( ( text ) => {
+			const editor = wp.data.select( 'core/block-editor' );
+			wp.data
+				.dispatch( 'core/block-editor' )
+				.updateBlockAttributes( editor.getBlocks()[ 0 ].clientId, {
+					content: text,
+				} );
+		}, content );
+	await page.evaluate( () => {
+		wp.data
+			.dispatch( 'core/editor' )
+			.editPost( { title: 'Changelog approval test' } );
+		wp.data
+			.dispatch( 'core/block-editor' )
+			.resetBlocks( [
+				wp.blocks.createBlock( 'core/paragraph', {
+					content: 'First version.',
+				} ),
+			] );
+	} );
+	await openPanel();
+	await page.getByLabel( 'Track this post' ).selectOption( 'true' );
+	const summary = page.getByLabel( 'What changed?' );
+	await expect( summary ).toHaveCount( 0 );
+	await page.evaluate( async () => {
+		wp.data.dispatch( 'core/editor' ).editPost( { status: 'publish' } );
+		await wp.data.dispatch( 'core/editor' ).savePost();
+	} );
+	await expect
+		.poll( () =>
+			page.evaluate( () =>
+				wp.data
+					.select( 'core/editor' )
+					.getCurrentPostAttribute( 'status' )
+			)
+		)
+		.toBe( 'publish' );
+	await edit( 'Updated version.' );
+	await expect( summary ).toBeVisible();
+	await edit( '<strong>First</strong> version.' );
+	await expect( summary ).toHaveCount( 0 );
+	await edit( 'Updated version.' );
+	await expect( summary ).toBeVisible();
+	const maintenance = page.getByLabel( 'This is a maintenance edit' );
+	await maintenance.check();
+	await expect( summary ).toHaveCount( 0 );
+	await maintenance.uncheck();
+	await summary.fill( 'Clarified <wording> & context.' );
+	await page.getByLabel( 'Change type' ).selectOption( 'clarification' );
+	await page.getByText( 'Approve and append entry', { exact: true } ).click();
+	await expect( summary ).toHaveCount( 0 );
+	await page.evaluate( async () => {
+		await wp.data.dispatch( 'core/editor' ).savePost();
+	} );
+	await page.reload();
+	await waitForEditorReady( page );
+	await openPanel();
+	await expect( page.getByLabel( 'Track this post' ) ).toHaveValue( 'true' );
+	await edit( 'Final version.' );
+	await summary.fill( 'Added a source.' );
+	await page.getByText( 'Approve and append entry', { exact: true } ).click();
+	await expect
+		.poll( () =>
+			page.evaluate( () =>
+				wp.data
+					.select( 'core/block-editor' )
+					.getBlocks()
+					.filter(
+						( b ) => b.name === 'article-changelog-block/ledger'
+					)
+					.map( ( b ) => b.attributes.entries.map( ( e ) => e.kind ) )
+			)
+		)
+		.toEqual( [ [ 'update', 'clarification' ] ] );
 } );

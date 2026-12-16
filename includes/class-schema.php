@@ -2,12 +2,12 @@
 /**
  * Schema.org CorrectionComment JSON-LD emitter and section ID deduplicator.
  *
- * @package ArticleChangelogBlock
+ * @package TrailEdits
  */
 
 declare(strict_types=1);
 
-namespace ArticleChangelogBlock;
+namespace TrailEdits;
 
 use WP_HTML_Tag_Processor;
 use WP_Post;
@@ -20,8 +20,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Handles opt-in CorrectionComment JSON-LD and unique heading IDs.
  */
 final class Schema {
-
-	private const KINDS = [ 'correction', 'update', 'clarification', 'addition' ];
 
 	/**
 	 * Handled post IDs.
@@ -210,9 +208,7 @@ final class Schema {
 					continue;
 				}
 				$date = is_string( $entry['isoDate'] ?? null ) ? trim( $entry['isoDate'] ) : '';
-				$rawk = is_string( $entry['kind'] ?? null ) ? trim( $entry['kind'] ) : '';
-				$kind = '' === $rawk ? 'update' : $rawk;
-				if ( 1 !== preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m ) || (int) $m[1] < 1 || ! checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) || ! in_array( $kind, self::KINDS, true ) ) {
+				if ( 1 !== preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m ) || (int) $m[1] < 1 || ! checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) || 'correction' !== ( $entry['kind'] ?? null ) ) {
 					continue;
 				}
 				$raw     = is_string( $entry['summary'] ?? null ) ? $entry['summary'] : '';

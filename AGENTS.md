@@ -1,13 +1,13 @@
-# AGENTS.md - Article Changelog Block
+# AGENTS.md - Trail Edits – Article Changelog
 
 ## Project
 
-- Name: Article Changelog Block
-- Slug: `article-changelog-block`
+- Name: Trail Edits – Article Changelog
+- Slug: `trail-edits-article-changelog`
 - Block name: `article-changelog-block/ledger`
-- Text domain: `article-changelog-block`
-- Prefixes: `aclb_` (functions, hooks, handles), `ACLB_` (constants), `--acl-` (CSS custom properties), `acl-` (CSS classes and DOM IDs)
-- Namespace: `ArticleChangelogBlock`
+- Text domain: `trail-edits-article-changelog`
+- Prefixes: `trail_edits_` (functions, hooks, handles), `TRAIL_EDITS_` (constants), `--acl-` (CSS custom properties), `acl-` (CSS classes and DOM IDs)
+- Namespace: `TrailEdits`
 - Min WP: `6.7` | Tested up to: `7.2` | Min PHP: `8.2`
 - License: `GPL-2.0-or-later`
 - Planning notes: `~/no-icloud/2nd Brain/1. Projects/Article Changelog Block/Project Overview.md`

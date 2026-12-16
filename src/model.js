@@ -1,5 +1,5 @@
 /**
- * Pure domain model for Article Changelog Block.
+ * Pure domain model for Trail Edits – Article Changelog.
  * Zero WordPress runtime imports so Node test runner executes directly.
  */
 

@@ -12,11 +12,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'ACLB_VERSION' ) ) {
-	define( 'ACLB_VERSION', '0.1.0' );
+	define( 'ACLB_VERSION', '0.2.0' );
 }
 
 if ( ! defined( 'ACLB_PLUGIN_FILE' ) ) {
-	define( 'ACLB_PLUGIN_FILE', dirname( __DIR__, 2 ) . '/article-changelog-block.php' );
+	define( 'ACLB_PLUGIN_FILE', dirname( __DIR__, 2 ) . '/trail-edits-article-changelog.php' );
 }
 
 if ( ! defined( 'ACLB_PLUGIN_DIR' ) ) {

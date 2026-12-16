@@ -8,18 +8,18 @@ import { ENTRY_KINDS, formatCalendarDate } from './model';
  */
 export function getLocalizedMonthNames() {
 	return [
-		__( 'January', 'article-changelog-block' ),
-		__( 'February', 'article-changelog-block' ),
-		__( 'March', 'article-changelog-block' ),
-		__( 'April', 'article-changelog-block' ),
-		_x( 'May', 'full month name', 'article-changelog-block' ),
-		__( 'June', 'article-changelog-block' ),
-		__( 'July', 'article-changelog-block' ),
-		__( 'August', 'article-changelog-block' ),
-		__( 'September', 'article-changelog-block' ),
-		__( 'October', 'article-changelog-block' ),
-		__( 'November', 'article-changelog-block' ),
-		__( 'December', 'article-changelog-block' ),
+		__( 'January', 'trail-edits-article-changelog' ),
+		__( 'February', 'trail-edits-article-changelog' ),
+		__( 'March', 'trail-edits-article-changelog' ),
+		__( 'April', 'trail-edits-article-changelog' ),
+		_x( 'May', 'full month name', 'trail-edits-article-changelog' ),
+		__( 'June', 'trail-edits-article-changelog' ),
+		__( 'July', 'trail-edits-article-changelog' ),
+		__( 'August', 'trail-edits-article-changelog' ),
+		__( 'September', 'trail-edits-article-changelog' ),
+		__( 'October', 'trail-edits-article-changelog' ),
+		__( 'November', 'trail-edits-article-changelog' ),
+		__( 'December', 'trail-edits-article-changelog' ),
 	];
 }
 
@@ -40,10 +40,10 @@ export function formatLocalizedCalendarDate( isoDate ) {
  */
 export function getLocalizedKindLabels() {
 	return {
-		correction: __( 'Correction', 'article-changelog-block' ),
-		update: __( 'Update', 'article-changelog-block' ),
-		clarification: __( 'Clarification', 'article-changelog-block' ),
-		addition: __( 'Addition', 'article-changelog-block' ),
+		correction: __( 'Correction', 'trail-edits-article-changelog' ),
+		update: __( 'Update', 'trail-edits-article-changelog' ),
+		clarification: __( 'Clarification', 'trail-edits-article-changelog' ),
+		addition: __( 'Addition', 'trail-edits-article-changelog' ),
 	};
 }
 

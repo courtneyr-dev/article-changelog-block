@@ -10,3 +10,4 @@ registerBlockType( metadata.name, {
 	edit: Edit,
 	save,
 } );
+import './prompt';

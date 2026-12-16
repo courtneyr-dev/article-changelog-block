@@ -5,7 +5,7 @@ parameters:
 	level: 6
 	paths:
 		- includes/
-		- article-changelog-block.php
+		- trail-edits-article-changelog.php
 	excludePaths:
 		- vendor/
 		- node_modules/ (?)
@@ -14,7 +14,7 @@ parameters:
 	bootstrapFiles:
 		- vendor/autoload.php
 	scanFiles:
-		- article-changelog-block.php
+		- trail-edits-article-changelog.php
 	parallel:
 		maximumNumberOfProcesses: 1
 		processTimeout: 600.0

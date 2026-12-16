@@ -43,7 +43,7 @@ function parseOutputPath( argv, defaultOut ) {
  * Build a clean WordPress.org-compatible distribution ZIP using .distignore.
  */
 function main() {
-	const slug = 'article-changelog-block';
+	const slug = 'trail-edits-article-changelog';
 	const scriptDir = path.dirname( fileURLToPath( import.meta.url ) );
 	const repoRoot = path.resolve( scriptDir, '..' );
 	const distignorePath = path.join( repoRoot, '.distignore' );
@@ -74,7 +74,7 @@ function main() {
 		] );
 
 		const requiredFiles = [
-			'article-changelog-block.php',
+			'trail-edits-article-changelog.php',
 			'includes/class-schema.php',
 			'readme.txt',
 			'LICENSE',

@@ -1,5 +1,5 @@
 {
-  "name": "courtneyr-dev/article-changelog-block",
+  "name": "courtneyr-dev/trail-edits-article-changelog",
   "description": "Standalone WordPress Block Directory plugin for dated article changelogs, corrections, and clarifications with accessible static HTML.",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",

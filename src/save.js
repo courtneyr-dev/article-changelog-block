@@ -27,7 +27,7 @@ function renderEntry( entry, index ) {
 	const fallbackSectionText = entry.sectionAnchor
 		? sprintf(
 				/* translators: %s: human-readable section identifier words. */
-				__( 'Section: %s', 'article-changelog-block' ),
+				__( 'Section: %s', 'trail-edits-article-changelog' ),
 				formatAnchorFallback( entry.sectionAnchor )
 			)
 		: '';
@@ -90,7 +90,7 @@ function renderEntry( entry, index ) {
 }
 
 /**
- * Static save serializer for Article Changelog Block.
+ * Static save serializer for Trail Edits – Article Changelog.
  *
  * @param {Object} props            Block save props.
  * @param {Object} props.attributes Block attributes.
@@ -139,7 +139,7 @@ export default function save( { attributes } ) {
 					'Show %d newer entry',
 					'Show %d newer entries',
 					collapsedCount,
-					'article-changelog-block'
+					'trail-edits-article-changelog'
 				),
 				collapsedCount
 			);
@@ -150,7 +150,7 @@ export default function save( { attributes } ) {
 					'Show %d older entry',
 					'Show %d older entries',
 					collapsedCount,
-					'article-changelog-block'
+					'trail-edits-article-changelog'
 				),
 				collapsedCount
 			);

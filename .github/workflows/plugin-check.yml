@@ -25,15 +25,15 @@ jobs:
 
       - name: Copy the files a release ships
         run: |
-          mkdir -p dist/article-changelog-block
-          rsync -rc --exclude-from=.distignore ./ dist/article-changelog-block/
-          test -f dist/article-changelog-block/article-changelog-block.php
-          test -f dist/article-changelog-block/build/block.json
-          test -f dist/article-changelog-block/readme.txt
-          find dist/article-changelog-block -type f | sort
+          mkdir -p dist/trail-edits-article-changelog
+          rsync -rc --exclude-from=.distignore ./ dist/trail-edits-article-changelog/
+          test -f dist/trail-edits-article-changelog/trail-edits-article-changelog.php
+          test -f dist/trail-edits-article-changelog/build/block.json
+          test -f dist/trail-edits-article-changelog/readme.txt
+          find dist/trail-edits-article-changelog -type f | sort
 
       - name: Run Plugin Check
         uses: wordpress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
         with:
-          build-dir: dist/article-changelog-block
-          slug: article-changelog-block
+          build-dir: dist/trail-edits-article-changelog
+          slug: trail-edits-article-changelog

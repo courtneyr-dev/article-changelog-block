@@ -1,6 +1,6 @@
 # Accessibility (WCAG 2.2 AA)
 
-Article Changelog Block targets WCAG 2.2 Level AA across both the Gutenberg block canvas and published article views.
+Trail Edits – Article Changelog targets WCAG 2.2 Level AA across both the Gutenberg block canvas and published article views.
 
 ## Landmarks, headings, and lists
 

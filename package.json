@@ -1,6 +1,6 @@
 {
-  "name": "article-changelog-block",
-  "version": "0.1.0",
+  "name": "trail-edits-article-changelog",
+  "version": "0.2.0",
   "description": "Standalone WordPress Block Directory plugin for dated article changelogs, corrections, and clarifications with accessible static HTML.",
   "author": "Courtney Robertson",
   "license": "GPL-2.0-or-later",
@@ -21,5 +21,18 @@
     "@playwright/test": "1.65.2",
     "@wordpress/scripts": "37.3.0",
     "@wp-playground/cli": "3.1.68"
+  },
+  "overrides": {
+    "css-what": "8.1.0",
+    "minimatch@>=7 <11.0.8": "11.0.12",
+    "qs@<6.16.1": "6.16.1",
+    "smol-toml": "1.9.0",
+    "katex": "0.18.2",
+    "js-yaml@>=5": "5.4.1",
+    "ws@>=8 <8.23.0": "8.23.2",
+    "npm-packlist": {
+      "glob": "file:../../bin/packlist-glob"
+    },
+    "glob": "14.0.6"
   }
 }

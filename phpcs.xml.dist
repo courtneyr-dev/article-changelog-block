@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<ruleset name="Article Changelog Block Coding Standards">
-	<description>WordPress Coding Standards for Article Changelog Block.</description>
+<ruleset name="Trail Edits – Article Changelog Coding Standards">
+	<description>WordPress Coding Standards for Trail Edits – Article Changelog.</description>
 
 	<!-- What to scan -->
 	<file>.</file>
@@ -58,7 +58,7 @@
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
-				<element value="article-changelog-block"/>
+				<element value="trail-edits-article-changelog"/>
 			</property>
 		</properties>
 	</rule>
@@ -73,10 +73,10 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">
-				<element value="aclb_"/>
-				<element value="ACLB_"/>
+				<element value="trail_edits_"/>
+				<element value="TRAIL_EDITS_"/>
 				<element value="article_changelog_block"/>
-				<element value="ArticleChangelogBlock"/>
+				<element value="TrailEdits"/>
 			</property>
 		</properties>
 	</rule>
