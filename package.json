@@ -20,7 +20,7 @@
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.2",
     "@wordpress/scripts": "37.3.0",
-    "@wp-playground/cli": "3.1.68"
+    "@wp-playground/cli": "3.1.71"
   },
   "overrides": {
     "css-what": "8.1.0",
@@ -33,6 +33,8 @@
     "npm-packlist": {
       "glob": "file:../../bin/packlist-glob"
     },
-    "glob": "14.0.6"
+    "glob": "14.0.6",
+    "css-select": "7.0.0",
+    "domutils": "4.1.2"
   }
 }
