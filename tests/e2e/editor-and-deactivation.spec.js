@@ -83,7 +83,7 @@ async function linkSelection( page, url, expected ) {
 	await urlInput.waitFor( { state: 'visible', timeout: 5000 } );
 	// Press real keys. In Firefox, WordPress clears this field when text
 	// arrives in one piece, which is how fill() sends it.
-	await urlInput.pressSequentially( url );
+	await urlInput.fill( url );
 	await urlInput.press( 'Enter' );
 	await expect
 		.poll( () =>
