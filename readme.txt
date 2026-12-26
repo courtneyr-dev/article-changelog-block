@@ -41,7 +41,7 @@ For a WordPress.org Docs article about the Image block, add a dated entry when t
 
 == Privacy ==
 
-Trail Edits makes zero external network requests, stores no cookies or `localStorage` data, and exposes no custom REST API endpoints.
+Trail Edits makes zero external network requests, sets no cookies, and exposes no custom REST API endpoints. WordPress saves your Trail Edits choices in your user account and keeps a copy in your browser's `localStorage`.
 
 == Installation ==
 
@@ -88,7 +88,7 @@ Unminified JavaScript, CSS, and build configuration (`src/`, `package.json`) alo
 
 Build compiled assets locally with `@wordpress/scripts`:
 
-    git checkout 8fa5d584e3a5a20e5d2daced9fbf8465ed88fe75
+    git checkout c4123b1218572fda75fc4e0c7f8c568a78ef8427
     npm ci && npm run build
 
 == Changelog ==
