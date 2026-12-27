@@ -7,6 +7,15 @@
 	},
 	"steps": [
 		{
+			"step": "updateUserMeta",
+			"userId": 1,
+			"meta": {
+				"wp_persisted_preferences": {
+					"core/edit-post": { "welcomeGuide": false }
+				}
+			}
+		},
+		{
 			"step": "activatePlugin",
 			"pluginPath": "trail-edits-article-changelog/trail-edits-article-changelog.php"
 		},

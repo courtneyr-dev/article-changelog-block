@@ -27,7 +27,7 @@ async function waitForEditorReady( page ) {
 	await editorCanvas.waitFor( { state: 'visible', timeout: 20000 } );
 
 	const welcomeDialog = page.getByRole( 'dialog', {
-		name: 'Welcome to the editor',
+		name: /^Welcome to the (?:block )?editor$/,
 	} );
 	await welcomeDialog
 		.waitFor( { state: 'visible', timeout: 4000 } )
@@ -686,9 +686,7 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 	} );
 } );
 
-test( 'offers an approved changelog only for substantive published edits', async ( {
-	page,
-} ) => {
+async function approveChangelog( page, withFootnotes ) {
 	await page.setViewportSize( { width: 1440, height: 900 } );
 	await loginAs( page, 'admin', 'password' );
 	await openNewPostEditor( page );
@@ -757,6 +755,19 @@ test( 'offers an approved changelog only for substantive published edits', async
 	await maintenance.check();
 	await expect( summary ).toHaveCount( 0 );
 	await maintenance.uncheck();
+	if ( withFootnotes ) {
+		await page.evaluate( () => {
+			const blocks = [
+				wp.blocks.createBlock( 'core/footnotes' ),
+				wp.blocks.createBlock( 'core/paragraph', {
+					content: 'Further reading.',
+				} ),
+			];
+			wp.data
+				.dispatch( 'core/block-editor' )
+				.insertBlocks( blocks, 1, '', false );
+		} );
+	}
 	await summary.fill( 'Clarified <wording> & context.' );
 	await page.getByLabel( 'Change type' ).selectOption( 'clarification' );
 	await page.getByText( 'Approve and append entry', { exact: true } ).click();
@@ -766,6 +777,17 @@ test( 'offers an approved changelog only for substantive published edits', async
 	} );
 	await page.reload();
 	await waitForEditorReady( page );
+	const order = await page.evaluate( () =>
+		wp.data
+			.select( 'core/block-editor' )
+			.getBlocks()
+			.map( ( b ) => b.name )
+	);
+	const expected = [ 'core/paragraph', 'article-changelog-block/ledger' ];
+	if ( withFootnotes ) {
+		expected.push( 'core/footnotes', 'core/paragraph' );
+	}
+	expect( order ).toEqual( expected );
 	await openPanel();
 	await expect( page.getByLabel( 'Track this post' ) ).toHaveValue( 'true' );
 	await edit( 'Final version.' );
@@ -784,4 +806,16 @@ test( 'offers an approved changelog only for substantive published edits', async
 			)
 		)
 		.toEqual( [ [ 'update', 'clarification' ] ] );
+}
+
+test( 'offers an approved changelog only for substantive published edits', async ( {
+	page,
+} ) => {
+	await approveChangelog( page, false );
+} );
+
+test( 'places the first approved changelog immediately before Footnotes', async ( {
+	page,
+} ) => {
+	await approveChangelog( page, true );
 } );
