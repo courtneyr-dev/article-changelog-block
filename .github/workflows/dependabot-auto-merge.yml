@@ -75,6 +75,8 @@ jobs:
             Composer audit
             npm audit
             Dependency review
+            Minimum runtime (PHP 8.2, WP 6.7)
+            PHPCS, PHPStan & PHPUnit (PHP 8.5)
         run: |
           clean=0; missing=""; waiting=""
           for _ in $(seq 1 90); do
