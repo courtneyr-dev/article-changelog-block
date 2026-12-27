@@ -1,5 +1,5 @@
 // Uses the plugin's editor script in a real browser: adds the changelog block, fills in an
-// entry, checks that the Trail Edits panel is there, publishes, reloads, and checks what came
+// entry, opens the Trail Edits panel, publishes, reloads, and checks what came
 // back.
 //
 // Usage: node tests/minimum-editor.mjs <site address>
@@ -64,12 +64,22 @@ try {
 	await page.evaluate( () =>
 		window.wp.data.dispatch( 'core/edit-post' ).openGeneralSidebar( 'edit-post/document' )
 	);
-	await page.getByRole( 'button', { name: 'Trail Edits', exact: true } ).waitFor();
+	const trailEdits = page.getByRole( 'button', { name: 'Trail Edits', exact: true } );
+	await trailEdits.waitFor();
+	if ( ( await trailEdits.getAttribute( 'aria-expanded' ) ) !== 'true' ) {
+		await trailEdits.click();
+	}
+	await page.getByLabel( 'Track this post' ).waitFor();
 
 	const post = await page.evaluate( async () => {
 		const { dispatch, select } = window.wp.data;
 		dispatch( 'core/editor' ).editPost( { status: 'publish' } );
-		await dispatch( 'core/editor' ).savePost();
+		await Promise.race( [
+			dispatch( 'core/editor' ).savePost(),
+			new Promise( ( resolve, reject ) =>
+				setTimeout( () => reject( new Error( 'The post took over 30 seconds to save' ) ), 30_000 )
+			),
+		] );
 		return {
 			saved: select( 'core/editor' ).didPostSaveRequestSucceed(),
 			id: select( 'core/editor' ).getCurrentPostId(),
