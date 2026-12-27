@@ -133,6 +133,9 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
       - name: Boot the declared minimum and check the plugin
         run: bash tests/minimum-runtime.sh "$MIN_WP" "$MIN_PHP"
 
