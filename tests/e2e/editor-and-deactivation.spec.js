@@ -74,18 +74,100 @@ async function insertArticleChangelogBlock( page, useKeyboard = false ) {
 	}
 }
 
+// Links the selected text, then waits until the link is in the block's data.
+async function linkSelection( page, url, expected ) {
+	await page.keyboard.press(
+		process.platform === 'darwin' ? 'Meta+k' : 'Control+k'
+	);
+	const urlInput = page.getByPlaceholder( 'Search or type URL' );
+	await urlInput.waitFor( { state: 'visible', timeout: 5000 } );
+	// Press real keys. In Firefox, WordPress clears this field when text
+	// arrives in one piece, which is how fill() sends it.
+	await urlInput.pressSequentially( url );
+	await urlInput.press( 'Enter' );
+	await expect
+		.poll( () =>
+			page.evaluate( () =>
+				String(
+					window.wp.data
+						.select( 'core/block-editor' )
+						.getBlocks()
+						.find(
+							( b ) => b.name === 'article-changelog-block/ledger'
+						).attributes.entries[ 0 ].summary
+				)
+			)
+		)
+		.toBe( expected );
+}
+
+// Waits for the save itself, not for a message about it: the editor has
+// nothing left to save and the server returns the content the editor holds.
+async function waitForSavedPost( page ) {
+	await expect
+		.poll(
+			() =>
+				page.evaluate( async () => {
+					const { select, resolveSelect } = window.wp.data;
+					const editor = select( 'core/editor' );
+					// For Authors, WordPress rewrites entities and attribute
+					// order on save, so compare parsed elements.
+					const parsed = ( html ) =>
+						[
+							...new window.DOMParser()
+								.parseFromString( html, 'text/html' )
+								.body.querySelectorAll( '*' ),
+						].map( ( el ) => [
+							el.tagName,
+							el.textContent,
+							...[ ...el.attributes ]
+								.map( ( { name, value } ) => name + value )
+								.sort(),
+						] );
+					const state = {
+						saving: editor.isSavingPost(),
+						dirty: editor.isEditedPostDirty(),
+						status: editor.getCurrentPostAttribute( 'status' ),
+						contentSaved: false,
+					};
+					if ( ! state.saving && ! state.dirty ) {
+						const type = await resolveSelect( 'core' ).getPostType(
+							editor.getCurrentPostType()
+						);
+						const post = await window.wp.apiFetch( {
+							path: `/wp/v2/${
+								type.rest_base
+							}/${ editor.getCurrentPostId() }?context=edit&_fields=content`,
+							cache: 'no-store',
+						} );
+						state.contentSaved =
+							JSON.stringify( parsed( post.content.raw ) ) ===
+							JSON.stringify(
+								parsed( editor.getEditedPostContent() )
+							);
+					}
+					return state;
+				} ),
+			{ timeout: 15000 }
+		)
+		.toEqual( {
+			saving: false,
+			dirty: false,
+			status: 'publish',
+			contentSaved: true,
+		} );
+}
+
 async function publishCurrentPost( page ) {
 	await page.getByRole( 'button', { name: 'Publish', exact: true } ).click();
-	const confirmPublish = page
+	await page
 		.locator( '.editor-post-publish-panel' )
-		.getByRole( 'button', { name: 'Publish', exact: true } );
-	await confirmPublish.click();
-
-	const viewPostLink = page
-		.locator( '.editor-post-publish-panel' )
-		.getByRole( 'link', { name: 'View Post' } );
-	await expect( viewPostLink ).toBeVisible( { timeout: 15000 } );
-	return viewPostLink.getAttribute( 'href' );
+		.getByRole( 'button', { name: 'Publish', exact: true } )
+		.click();
+	await waitForSavedPost( page );
+	return page.evaluate( () =>
+		window.wp.data.select( 'core/editor' ).getCurrentPostAttribute( 'link' )
+	);
 }
 
 async function assertNoBlockRecoveryWarning( editorFrame ) {
@@ -173,13 +255,11 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 			for ( let i = 0; i < 'dataset'.length; i++ ) {
 				await page.keyboard.press( 'Shift+ArrowLeft' );
 			}
-			const linkShortcut =
-				process.platform === 'darwin' ? 'Meta+k' : 'Control+k';
-			await page.keyboard.press( linkShortcut );
-			const urlInput = page.getByPlaceholder( 'Search or type URL' );
-			await urlInput.waitFor( { state: 'visible', timeout: 5000 } );
-			await urlInput.fill( 'https://example.org/dataset' );
-			await urlInput.press( 'Enter' );
+			await linkSelection(
+				page,
+				'https://example.org/dataset',
+				'Corrected source link <a href="https://example.org/dataset">dataset</a>'
+			);
 
 			// Verify Add entry moves focus directly to the new row's Date input.
 			await editorBlock
