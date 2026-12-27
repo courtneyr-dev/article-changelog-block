@@ -47,7 +47,14 @@ async function insertArticleChangelogBlock( page, useKeyboard = false ) {
 	await inserterButton.click();
 
 	const menu = page.locator( '.block-editor-inserter__menu' );
-	await menu.getByRole( 'searchbox' ).fill( 'Article Changelog' );
+	const search = menu.getByRole( 'searchbox' );
+	// As the inserter opens, WordPress moves focus to its selected tab. Wait for
+	// that, or it can land inside fill() and send the text to the tab instead.
+	await expect(
+		menu.locator( '[role="tab"][aria-selected="true"]' )
+	).toBeFocused();
+	await search.fill( 'Article Changelog' );
+	await expect( search ).toHaveValue( 'Article Changelog' );
 	// Gutenberg replaces the unfiltered options after the search debounce.
 	await expect(
 		menu.locator( '.block-editor-inserter__block-list' )
