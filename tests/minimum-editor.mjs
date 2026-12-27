@@ -32,6 +32,8 @@ try {
 		await page.goto( site + path );
 		await page.waitForFunction( () => window.wp?.data?.select( 'core/editor' )?.getCurrentPostId() );
 		await page.waitForFunction( () => window.wp.data.select( 'core/editor' ).__unstableIsEditorReady() );
+		// WordPress opens its own sidebar as the editor starts, which would replace one opened sooner.
+		await page.locator( '.interface-complementary-area' ).first().waitFor();
 	};
 	const selectBlock = async () => {
 		await page.waitForFunction(
