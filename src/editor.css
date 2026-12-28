@@ -115,6 +115,10 @@
 	justify-content: flex-start;
 }
 
+.wp-block-article-changelog-block-ledger .acl-editor-footer .components-button.is-secondary {
+	color: inherit;
+}
+
 .wp-block-article-changelog-block-ledger .acl-editor-input:focus-visible,
 .wp-block-article-changelog-block-ledger .acl-editor-summary:focus-visible {
 	outline: 2px solid currentcolor;
