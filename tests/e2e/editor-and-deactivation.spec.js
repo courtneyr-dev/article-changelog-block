@@ -22,21 +22,44 @@ async function openNewPostEditor( page ) {
 	return waitForEditorReady( page );
 }
 
+test.beforeEach( async ( { page } ) => {
+	// On a first visit, a late preferences response can reopen the guide.
+	let preferences;
+	page.on( 'request', ( request ) => {
+		if ( request.method() !== 'GET' ) {
+			return;
+		}
+		const url = new URL( request.url() );
+		const route = url.searchParams.get( 'rest_route' ) || url.pathname;
+		if (
+			route.endsWith( '/wp/v2/users/me' ) &&
+			url.searchParams.get( 'context' ) === 'edit'
+		) {
+			preferences = request;
+		}
+	} );
+
+	const welcomeDialog = page.getByRole( 'dialog', {
+		name: /^(?:Welcome to the editor|Welcome to the block editor)$/,
+	} );
+	await page.addLocatorHandler( welcomeDialog, async ( dialog ) => {
+		if ( preferences ) {
+			const response = await preferences.response();
+			expect( response?.ok() ).toBe( true );
+			await response.finished();
+		}
+		if ( await dialog.isVisible() ) {
+			await dialog
+				.getByRole( 'button', { name: 'Close', exact: true } )
+				.click();
+		}
+		await dialog.waitFor( { state: 'hidden', timeout: 5000 } );
+	} );
+} );
+
 async function waitForEditorReady( page ) {
 	const editorCanvas = page.locator( 'iframe[name="editor-canvas"]' );
 	await editorCanvas.waitFor( { state: 'visible', timeout: 20000 } );
-
-	const welcomeDialog = page.getByRole( 'dialog', {
-		name: 'Welcome to the editor',
-	} );
-	await welcomeDialog
-		.waitFor( { state: 'visible', timeout: 4000 } )
-		.catch( () => {} );
-	if ( await welcomeDialog.isVisible().catch( () => false ) ) {
-		await welcomeDialog.getByRole( 'button', { name: 'Close' } ).click();
-		await welcomeDialog.waitFor( { state: 'hidden', timeout: 5000 } );
-	}
-
 	return page.frameLocator( 'iframe[name="editor-canvas"]' );
 }
 
@@ -348,12 +371,25 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 
 			// Open seeded demo post (/changelog-demo/ and /changelog-rtl-demo/) in editor to prove serialize_block_attributes + wp_slash produced zero corruption.
 			await page.goto( '/wp-admin/edit.php' );
-			await page
-				.getByRole( 'link', {
-					name: 'Article Changelog Demo',
+			const demoId = await page
+				.getByRole( 'checkbox', {
+					name: 'Select Article Changelog Demo',
 					exact: true,
 				} )
-				.click();
+				.getAttribute( 'value' );
+			expect( demoId ).toMatch( /^\d+$/ );
+			const demo = page.getByRole( 'link', {
+				name: /^(?:Article Changelog Demo|“Article Changelog Demo” \(Edit\))$/,
+			} );
+			await expect( demo ).toHaveText( 'Article Changelog Demo' );
+			await expect( demo ).toHaveAttribute(
+				'href',
+				new URL(
+					`/wp-admin/post.php?post=${ demoId }&action=edit`,
+					page.url()
+				).href
+			);
+			await demo.click();
 			await waitForEditorReady( page );
 			await editorFrame
 				.locator( '.wp-block-article-changelog-block-ledger' )
@@ -469,6 +505,13 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 		// 1. Test non-unfiltered_html Author saving sectionLabel with &, <, > and reloading cleanly.
 		await loginAs( page, 'author_e2e', 'password' );
 		const authorFrame = await openNewPostEditor( page );
+		const author = await page.evaluate( async () => {
+			const me = await window.wp.apiFetch( {
+				path: '/wp/v2/users/me?context=edit&_fields=roles,capabilities',
+			} );
+			return [ me.roles, !! me.capabilities?.unfiltered_html ];
+		} );
+		expect( author ).toEqual( [ [ 'author' ], false ] );
 		const authorTitle = authorFrame.getByRole( 'textbox', {
 			name: 'Add title',
 		} );
@@ -498,8 +541,15 @@ test.describe( 'Block Editor Round-Trip, Roles, Focus, Schema & Deactivation', (
 			.locator( '.wp-block-article-changelog-block-ledger' )
 			.waitFor( { state: 'visible', timeout: 20000 } );
 		await assertNoBlockRecoveryWarning( authorFrame );
+		await expect( authorBlock.getByLabel( 'Date for entry 1' ) ).toHaveValue(
+			'2026-03-14'
+		);
 
 		await page.goto( authorUrl );
+		await expect( page.locator( 'time.dt-updated.acl-date' ) ).toHaveAttribute(
+			'datetime',
+			'2026-03-14'
+		);
 		await expect( page.locator( 'a.acl-section-link' ) ).toHaveText(
 			'Research & Data < v2 > v1'
 		);
