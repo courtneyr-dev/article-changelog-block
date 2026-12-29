@@ -145,13 +145,64 @@ final class WporgReviewGuardsTest extends TestCase {
 		$this->assertMatchesRegularExpression( '/^Tags:.*\bblock\b/im', $readme );
 		$this->assertMatchesRegularExpression( '/^== Source [Cc]ode ==$/m', $readme );
 		$this->assertStringContainsString( 'https://github.com/courtneyr-dev/article-changelog-block', $readme );
-		$this->assertStringContainsString( "    git checkout c4123b1218572fda75fc4e0c7f8c568a78ef8427\n    npm ci && npm run build", $readme );
+
+		$checkout   = 'git checkout 61b6b0595fa66a4f360d0026afc9102f77ffb4a7';
+		$site_guide = (string) file_get_contents( $root . '/docs/site/index.html' );
+		$dev_guide  = (string) file_get_contents( $root . '/docs/src/content/docs/development.md' );
+		$this->assertStringContainsString( "    {$checkout}\n    npm ci && npm run build", $readme );
+		$this->assertStringContainsString( "<code>{$checkout}</code>", $site_guide );
+		$this->assertStringContainsString( $checkout, $dev_guide );
 
 		$this->assertSame( $this->extract_header( $main_php, 'Version' ), $this->extract_header( $readme, 'Stable tag' ) );
 		$this->assertSame( $this->extract_header( $main_php, 'Requires at least' ), $this->extract_header( $readme, 'Requires at least' ) );
 		$this->assertSame( '', $this->extract_header( $main_php, 'Tested up to' ) );
 		$this->assertNotSame( '', $this->extract_header( $readme, 'Tested up to' ) );
 		$this->assertSame( $this->extract_header( $main_php, 'Requires PHP' ), $this->extract_header( $readme, 'Requires PHP' ) );
+	}
+
+	public function test_readme_names_every_screenshot_reference(): void {
+		$root   = dirname( __DIR__, 3 );
+		$readme = (string) file_get_contents( $root . '/readme.txt' );
+
+		$sections = [];
+		preg_match_all( '/^==\s*([^=]+?)\s*==\s*$(.*?)(?=^==\s*[^=]+?\s*==\s*$|\z)/ms', $readme, $matches, PREG_SET_ORDER );
+		foreach ( $matches as $match ) {
+			$sections[ strtolower( trim( $match[1] ) ) ] = trim( $match[2] );
+		}
+
+		$this->assertArrayHasKey( 'screenshots', $sections );
+		preg_match_all( '/^(\d+)\.\s+\S/m', $sections['screenshots'], $caption_matches );
+		$screenshot_count = count( $caption_matches[1] );
+		$this->assertGreaterThan( 0, $screenshot_count );
+
+		$prose = implode(
+			"\n",
+			[
+				$sections['description'] ?? '',
+				$sections['installation'] ?? '',
+				$sections['frequently asked questions'] ?? '',
+			]
+		);
+
+		$this->assertDoesNotMatchRegularExpression(
+			'/(?<!\S)\(\d{1,2}(?:,\s*\d{1,2})*\)/',
+			$prose,
+			'Readme prose must name screenshot references instead of using bare numbers like (1).'
+		);
+
+		preg_match_all( '/\(screenshots?\s+(\d+(?:\s+and\s+\d+)*)\)/i', $prose, $ref_matches );
+		$referenced = [];
+		foreach ( $ref_matches[1] as $group ) {
+			foreach ( preg_split( '/\s+and\s+/i', $group ) ?: [] as $num ) {
+				$referenced[] = (int) $num;
+			}
+		}
+
+		$this->assertNotEmpty( $referenced, 'Readme prose should reference at least one numbered screenshot.' );
+		foreach ( $referenced as $num ) {
+			$this->assertGreaterThanOrEqual( 1, $num );
+			$this->assertLessThanOrEqual( $screenshot_count, $num, "Referenced screenshot {$num} exceeds {$screenshot_count} captions." );
+		}
 	}
 
 	public function test_blueprint_sets_target_folder_and_seed_uses_slashed_attributes(): void {
