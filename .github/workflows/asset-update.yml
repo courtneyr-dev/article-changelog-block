@@ -1,0 +1,94 @@
+name: Update WordPress.org assets
+
+# Inactive until WordPress.org approves the plugin and assigns its SVN slug.
+# After confirming SLUG matches the assigned WordPress.org slug and storing
+# SVN_USERNAME and SVN_PASSWORD in the wordpress-org environment, set the
+# repository variable WPORG_SLUG_VERIFIED=true to activate this workflow.
+#
+# Copies .wordpress-org/ (banners, icons, screenshots, the preview Blueprint)
+# to WordPress.org SVN without a release. Runs when assets change on main, or by
+# hand from the Actions tab. It never changes the published readme: main can
+# describe features that aren't released yet. 10up's action always copies
+# readme.txt to trunk and the stable tag, so the first step swaps in the published
+# one. Readme changes go out with a release, or through readme-sync.yml.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.wordpress-org/**'
+  workflow_dispatch:
+
+permissions: {}
+
+# Shared with deploy-wporg.yml and readme-sync.yml so SVN writes never overlap.
+concurrency:
+  group: wordpress-org-trail-edits-article-changelog
+  cancel-in-progress: false
+
+env:
+  SLUG: trail-edits-article-changelog
+
+jobs:
+  assets:
+    name: Sync assets to SVN
+    if: vars.WPORG_SLUG_VERIFIED == 'true' && github.repository == 'courtneyr-dev/article-changelog-block'
+    runs-on: ubuntu-24.04
+    environment: wordpress-org
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Subversion
+        run: sudo apt-get update && sudo apt-get install -y subversion
+
+      - name: Keep the published readme
+        # Stops when main is on a version that isn't released, because its images
+        # can be too. Also stops when trunk and the stable tag have different
+        # readmes: the action would copy trunk's over the one the listing shows.
+        run: |
+          read_stable_tag() { sed -nE 's/^[Ss]table [Tt]ag:[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p' "$1" | head -n 1; }
+          local_tag=$(read_stable_tag readme.txt)
+          svn cat --non-interactive "https://plugins.svn.wordpress.org/$SLUG/trunk/readme.txt" > "$RUNNER_TEMP/svn-readme.txt"
+          live_tag=$(read_stable_tag "$RUNNER_TEMP/svn-readme.txt")
+          if [ -z "$local_tag" ] || [ "$local_tag" != "$live_tag" ]; then
+            echo "::error::readme.txt says Stable tag ${local_tag:-(none)}, SVN trunk says ${live_tag:-(none)}. Release the new version instead."
+            exit 1
+          fi
+          svn cat --non-interactive "https://plugins.svn.wordpress.org/$SLUG/tags/$live_tag/readme.txt" > "$RUNNER_TEMP/svn-tag-readme.txt"
+          if ! cmp "$RUNNER_TEMP/svn-readme.txt" "$RUNNER_TEMP/svn-tag-readme.txt"; then
+            echo "::error::The published readmes in trunk and tags/$live_tag differ. Make them match in SVN first."
+            exit 1
+          fi
+          cp "$RUNNER_TEMP/svn-readme.txt" readme.txt
+
+      - name: Keep only listing assets in .wordpress-org
+        # assets/ on SVN is for banners, icons, screenshots and the preview
+        # Blueprint. Notes and .gitkeep files would be published there too.
+        run: |
+          mkdir -p .wordpress-org
+          find .wordpress-org -maxdepth 1 -type f \
+            ! -iname '*.png' ! -iname '*.jpg' ! -iname '*.jpeg' ! -iname '*.gif' ! -iname '*.svg' \
+            -print -delete
+
+      - name: Keep the live preview Blueprint when the repo has none
+        # The action syncs .wordpress-org/ with --delete, which would remove
+        # assets/blueprints/ from SVN and the Live Preview button with it.
+        run: |
+          if [ ! -f .wordpress-org/blueprints/blueprint.json ]; then
+            url="https://plugins.svn.wordpress.org/$SLUG/assets/blueprints/blueprint.json"
+            mkdir -p .wordpress-org/blueprints
+            svn cat --non-interactive "$url" > .wordpress-org/blueprints/blueprint.json
+          fi
+          # A successful read with an empty or invalid file would also break the preview.
+          jq -e -s 'length == 1 and (.[0] | type == "object" and length > 0)' .wordpress-org/blueprints/blueprint.json > /dev/null
+
+      - name: Update assets
+        uses: 10up/action-wordpress-plugin-asset-update@2480306f6f693672726d08b5917ea114cb2825f7 # 2.2.0
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: trail-edits-article-changelog
+          IGNORE_OTHER_FILES: true
