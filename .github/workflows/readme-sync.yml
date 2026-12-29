@@ -1,0 +1,54 @@
+name: Sync readme.txt to WordPress.org
+
+# Inactive until WordPress.org approves the plugin and assigns its SVN slug.
+# After confirming SLUG matches the assigned WordPress.org slug and storing
+# SVN_USERNAME and SVN_PASSWORD in the wordpress-org environment, set the
+# repository variable WPORG_SLUG_VERIFIED=true to activate this workflow.
+#
+# WordPress.org reads plugin metadata from the readme in the stable tag, not
+# trunk. This updates "Tested up to" and the short description there and in
+# trunk, in one commit, without publishing any code. Every other line keeps its
+# published text, because main can describe features that aren't released yet.
+# Start it by hand from the Actions tab. Adapted from
+# https://github.com/ProgressPlanner/pdf-xml-sitemap (Joost de Valk).
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Show the SVN diff without committing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Shared with deploy-wporg.yml and asset-update.yml so SVN writes never overlap.
+concurrency:
+  group: wordpress-org-trail-edits-article-changelog
+  cancel-in-progress: false
+
+jobs:
+  sync-readme:
+    name: Sync readme.txt to SVN trunk and stable tag
+    if: vars.WPORG_SLUG_VERIFIED == 'true' && github.repository == 'courtneyr-dev/article-changelog-block' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: wordpress-org
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Subversion
+        run: sudo apt-get update && sudo apt-get install -y subversion
+
+      - name: Test the sync on a local repository
+        run: node --test .github/scripts/sync-readme.test.mjs
+
+      - name: Sync published readmes
+        env:
+          SLUG: trail-edits-article-changelog
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: bash .github/scripts/sync-readme.sh
