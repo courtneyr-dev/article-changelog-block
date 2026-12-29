@@ -1,0 +1,35 @@
+{
+  "name": "trail-edits-article-changelog-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node --test scripts/plugin-version.test.mjs",
+    "preview": "astro preview",
+    "lint:md": "markdownlint-cli2 \"src/content/**/*.md\"",
+    "lint:prose": "vale src/content",
+    "check:links": "node scripts/check-links.mjs",
+    "check:a11y": "node scripts/a11y-check.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.4",
+    "astro": "^7.5.3",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "linkinator": "^8.1.0",
+    "markdownlint-cli2": "^0.25.0",
+    "playwright": "^1.66.1"
+  },
+  "overrides": {
+    "micromark-extension-math": {
+      "katex": "0.18.9"
+    },
+    "minimatch": "11.0.21",
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2",
+    "glob": "14.0.9"
+  }
+}

@@ -15,15 +15,16 @@ When both plugins are active, Article Changelog Block handles existing blocks. D
 
 ## Try in WordPress Playground
 
-Run the local demo fixtures (`/changelog-demo/`, `/changelog-collapsed-demo/`, `/changelog-rtl-demo/`, `/changelog-schema-demo/`) with `@wp-playground/cli`:
+[Launch Trail Edits in WordPress Playground](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/courtneyr-dev/article-changelog-block/main/blueprint.json) using [blueprint.json](blueprint.json).
+
+Or install the pinned dependencies with Node.js `22+` and run the local demo fixtures (`/changelog-demo/`, `/changelog-collapsed-demo/`, `/changelog-rtl-demo/`, `/changelog-schema-demo/`) with `@wp-playground/cli`:
 
 ```bash
+npm ci
 npx wp-playground-cli server \
   --mount-before-install="$PWD:/wordpress/wp-content/plugins/trail-edits-article-changelog" \
   --blueprint=./tests/e2e/fixtures/e2e-blueprint.json
 ```
-
-Remote GitHub previews use [blueprint.json](blueprint.json).
 
 ## Development and testing
 
@@ -56,8 +57,7 @@ npm run plugin-zip
 
 ## Documentation
 
-- [Illustrated author guide source](docs/site/index.html)
-
+- [Trail Edits documentation](https://courtneyr-dev.github.io/article-changelog-block/)
 - [Accessibility (WCAG 2.2 AA)](docs/accessibility.md)
 - [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
