@@ -17,9 +17,10 @@ When both plugins are active, Article Changelog Block handles existing blocks. D
 
 [Launch Trail Edits in WordPress Playground](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/courtneyr-dev/article-changelog-block/main/blueprint.json) using [blueprint.json](blueprint.json).
 
-Or run the local demo fixtures (`/changelog-demo/`, `/changelog-collapsed-demo/`, `/changelog-rtl-demo/`, `/changelog-schema-demo/`) with `@wp-playground/cli`:
+Or install the pinned dependencies with Node.js `22+` and run the local demo fixtures (`/changelog-demo/`, `/changelog-collapsed-demo/`, `/changelog-rtl-demo/`, `/changelog-schema-demo/`) with `@wp-playground/cli`:
 
 ```bash
+npm ci
 npx wp-playground-cli server \
   --mount-before-install="$PWD:/wordpress/wp-content/plugins/trail-edits-article-changelog" \
   --blueprint=./tests/e2e/fixtures/e2e-blueprint.json

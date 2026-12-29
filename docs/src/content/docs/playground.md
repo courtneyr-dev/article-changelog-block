@@ -13,14 +13,15 @@ The demo installs Trail Edits from the GitHub repository, signs you in and seeds
 
 - **Article Changelog Demo** (`/changelog-demo/`): three entries (**Correction**, **Clarification**, **Addition**) with same-page section links.
 - **Article Changelog Collapsed Demo** (`/changelog-collapsed-demo/`): five entries with **Show before collapsing** set to `2`, showing a **Show 3 older entries** disclosure control.
-- **Arabic RTL Demo** (`/changelog-rtl-demo/`): right-to-left headings, summaries and section links using logical CSS properties.
+- **تجربة سجل تحديثات المقال** (Arabic RTL demo, `/changelog-rtl-demo/`): right-to-left headings, summaries and section links using logical CSS properties.
 - **Article Changelog Schema Demo** (`/changelog-schema-demo/`): opt-in **Structured data (CorrectionComment JSON-LD)** enabled on a singular post.
 
 ## Run the demo locally
 
-With Node.js 20.18 or later, clone the [Trail Edits repository](https://github.com/courtneyr-dev/article-changelog-block) and start a local Playground server:
+With Node.js 22 or later, clone the [Trail Edits repository](https://github.com/courtneyr-dev/article-changelog-block), install its pinned dependencies, and start a local Playground server:
 
 ```sh
+npm ci
 npx wp-playground-cli server \
   --mount-before-install="$PWD:/wordpress/wp-content/plugins/trail-edits-article-changelog" \
   --blueprint=./tests/e2e/fixtures/e2e-blueprint.json
